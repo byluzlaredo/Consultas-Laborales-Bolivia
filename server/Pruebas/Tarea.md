@@ -107,7 +107,7 @@ Los casos actuales inspeccionan el código fuente de los componentes; no simulan
 |---|---|
 | Caso de prueba | Validación de parámetros y prompt del modelo (`PC-IA-01`). Archivo: `CajaBlanca/ai-branches.test.ts`. |
 | Objetivo | Comprobar que la configuración acepte entradas válidas y rechace parámetros fuera de rango o instrucciones vacías. |
-| Datos de prueba | Temperatura y tokens dentro del rango permitido; temperatura `1.1`; tokens `255` y `2049`; prompt con texto y prompt vacío. |
+| Datos de prueba | Temperatura entre `0` y `2`; tokens entre `1` y `16384`; valores por encima y debajo de esos límites; prompt con texto y prompt vacío. |
 | Resultados | Los parámetros válidos y el prompt no vacío se aceptan. Los valores fuera del rango y el prompt vacío se rechazan. Caso aprobado. |
 
 *Fuente: Elaboración propia, 2026.*

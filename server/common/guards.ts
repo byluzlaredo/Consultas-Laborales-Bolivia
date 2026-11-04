@@ -32,7 +32,20 @@ export const authGuard = async (req: Request, res: Response, next: NextFunction)
       res.status(401).json({ success: false, message: 'La sesión ya no es válida' });
       return;
     }
-    (req as any).user = await AuthService.getActiveUserPayload(payload);
+    const activeUser = await AuthService.getActiveUserPayload(payload);
+    const isAllowedDuringPasswordChange =
+      (req.method === 'POST' && req.path === '/api/users/change-password') ||
+      (req.method === 'POST' && req.path === '/api/auth/logout');
+    if (activeUser.debe_cambiar_password && !isAllowedDuringPasswordChange) {
+      res.status(403).json({
+        success: false,
+        code: 'PASSWORD_CHANGE_REQUIRED',
+        message: 'Debes cambiar tu contraseña temporal antes de continuar.',
+      });
+      return;
+    }
+
+    (req as any).user = activeUser;
     next();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Token inválido';

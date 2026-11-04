@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { analyzeQuery, buildFallbackKeywords } from '../../services/ragChatService.js';
+import { analyzeQuery } from '../../services/ragChatService.js';
 
 test('caja blanca cubre ramas de calculo y denuncia del analizador RAG', () => {
   // Arrange
@@ -16,10 +16,10 @@ test('caja blanca cubre ramas de calculo y denuncia del analizador RAG', () => {
   assert.equal(complaint.facts.posibleConflicto, true);
 });
 
-test('el fallback legal conserva terminos relevantes para consultas de despido e indemnizacion', () => {
+test('la consulta semantica incorpora terminos laborales segun la intención detectada', () => {
   const analysis = analyzeQuery('¿Cuánto es la indemnización por despido injustificado en Bolivia?', '');
-  const keywords = buildFallbackKeywords(analysis);
 
-  assert.ok(keywords.length > 0);
-  assert.ok(keywords.some((keyword) => keyword.includes('despido') || keyword.includes('indemnizacion') || keyword.includes('finiquito')));
+  assert.match(analysis.retrievalQuery, /despido/);
+  assert.match(analysis.retrievalQuery, /indemnización/);
+  assert.match(analysis.retrievalQuery, /finiquito/);
 });

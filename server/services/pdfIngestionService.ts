@@ -2,6 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import pdfParse from 'pdf-parse';
 import { Pool } from 'pg';
+import { v4 as uuidv4 } from 'uuid';
+import { SupabaseStorageService } from '../modules/normativa/supabaseStorage.service.js';
+import { NormativaService } from '../modules/normativa/normativa.service.js';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_VECTORIAL_URL || 'postgresql://postgres:postgres@127.0.0.1:55433/db_vectorial',
@@ -54,41 +57,55 @@ export const ingestNormativaPdf = async (input: IngestNormativaInput) => {
   }
 
   const fileBuffer = fs.readFileSync(filePath);
+  if (fileBuffer.length > 20 * 1024 * 1024) {
+    throw new Error('El archivo excede el tamaño máximo permitido de 20 MB');
+  }
+  const fileValidation = NormativaService.validatePdfContent(fileBuffer);
+  if (!fileValidation.valid) {
+    throw new Error(fileValidation.message || 'Formato de archivo no válido. Solo se permiten archivos PDF');
+  }
   const pdfData = await pdfParse(fileBuffer);
   const fullText = pdfData.text || '';
   const articleChunks = splitIntoArticles(fullText);
 
+  const idNormativa = uuidv4();
+  const idDocumento = uuidv4();
+  const objectPath = `${idNormativa}/v1/${idDocumento}.pdf`;
   const client = await pool.connect();
+  let uploaded = false;
 
   try {
+    await SupabaseStorageService.upload(objectPath, fileBuffer);
+    uploaded = true;
     await client.query('BEGIN');
 
     const normativaQuery = `
-      INSERT INTO normativa (titulo, tipo, numero, fuente, fecha_publicacion, estado)
-      VALUES ($1, $2, $3, $4, $5, 'Pendiente de Procesamiento')
-      RETURNING id_normativa
+      INSERT INTO normativa
+        (id_normativa, titulo, tipo, numero, fuente, fecha_publicacion, estado,
+         estado_vigencia, estado_procesamiento)
+      VALUES ($1, $2, $3, $4, $5, $6, 'INACTIVO', 'INACTIVO', 'PENDIENTE')
     `;
 
-    const normativaResult = await client.query(normativaQuery, [titulo, tipo, numero, fuente, fechaPublicacion]);
-    const idNormativa = normativaResult.rows[0].id_normativa;
+    await client.query(normativaQuery, [idNormativa, titulo, tipo, numero, fuente, fechaPublicacion]);
 
     const documentoQuery = `
-      INSERT INTO documento_legal (id_normativa, nombre, url_fuente, contenido_completo, total_paginas, version)
-      VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING id_documento
+      INSERT INTO documento_legal
+        (id_documento, id_normativa, nombre, url_fuente, contenido_completo, total_paginas, version,
+         storage_bucket, storage_path, es_version_actual, estado_procesamiento)
+      VALUES ($1, $2, $3, $4, $5, $6, '1', $7, $8, TRUE, 'PENDIENTE')
     `;
 
     const nombreArchivo = path.basename(fileName);
-    const documentoResult = await client.query(documentoQuery, [
+    await client.query(documentoQuery, [
+      idDocumento,
       idNormativa,
       nombreArchivo,
-      filePath,
+      `supabase://${SupabaseStorageService.bucket}/${objectPath}`,
       fullText,
       pdfData.numpages || 1,
-      '1.0',
+      SupabaseStorageService.bucket,
+      objectPath,
     ]);
-
-    const idDocumento = documentoResult.rows[0].id_documento;
 
     for (const [index, article] of articleChunks.entries()) {
       const articuloResult = await client.query(
@@ -134,7 +151,17 @@ export const ingestNormativaPdf = async (input: IngestNormativaInput) => {
       articulos: articleChunks.length,
     };
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query('ROLLBACK').catch(() => undefined);
+    if (uploaded) {
+      try {
+        await SupabaseStorageService.remove(objectPath);
+      } catch (cleanupError) {
+        console.error('No se pudo compensar la carga del PDF importado:', {
+          objectPath,
+          error: cleanupError instanceof Error ? cleanupError.message : 'Error desconocido',
+        });
+      }
+    }
     const message = error instanceof Error ? error.message : 'Error al procesar el PDF';
     throw new Error(message);
   } finally {

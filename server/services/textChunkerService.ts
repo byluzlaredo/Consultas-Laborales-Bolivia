@@ -2,9 +2,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import pdfParse from 'pdf-parse';
 import { Pool, type PoolClient } from 'pg';
+import { SupabaseStorageService } from '../modules/normativa/supabaseStorage.service.js';
 
 const MAX_TOKENS = 512;
 const OVERLAP_TOKENS = 50;
+const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_VECTORIAL_URL ||
@@ -21,7 +23,7 @@ export interface LegalArticle {
 export interface LegalChunk {
   number: number;
   text: string;
-  page: number;
+  page: number | null;
 }
 
 export interface ChunkingResult {
@@ -35,7 +37,8 @@ export interface ChunkingResult {
 const normalizeText = (text: string): string =>
   text
     .replace(/\u00a0/g, ' ')
-    .replace(/\r/g, '\n')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -45,13 +48,25 @@ const getTokens = (text: string): string[] => text.split(/\s+/).filter(Boolean);
 const findHierarchy = (line: string, hierarchy: string[]): string[] => {
   const titleMatch = line.match(/^T[ÍI]TULO\s+(.+)$/i);
   const chapterMatch = line.match(/^CAP[ÍI]TULO\s+(.+)$/i);
+  const sectionMatch = line.match(/^SECCI[ÓO]N\s+(.+)$/i);
+  const bookMatch = line.match(/^LIBRO\s+(.+)$/i);
 
   if (titleMatch) {
-    return [titleMatch[0].trim()];
+    return [...hierarchy.filter((item) => /^LIBRO/i.test(item)), titleMatch[0].trim()];
   }
 
+  if (bookMatch) return [bookMatch[0].trim()];
   if (chapterMatch) {
-    return [...hierarchy.filter((item) => /^T[ÍI]TULO/i.test(item)), chapterMatch[0].trim()];
+    return [
+      ...hierarchy.filter((item) => /^(?:LIBRO|T[ÍI]TULO)/i.test(item)),
+      chapterMatch[0].trim(),
+    ];
+  }
+  if (sectionMatch) {
+    return [
+      ...hierarchy.filter((item) => /^(?:LIBRO|T[ÍI]TULO|CAP[ÍI]TULO)/i.test(item)),
+      sectionMatch[0].trim(),
+    ];
   }
 
   return hierarchy;
@@ -64,10 +79,15 @@ export const extractLegalArticles = (text: string): LegalArticle[] => {
   const articles: LegalArticle[] = [];
   let hierarchy: string[] = [];
   let current: LegalArticle | null = null;
+  const introductoryLines: string[] = [];
 
   const appendLine = (line: string): void => {
-    if (!current || !line.trim()) return;
-    current.text = `${current.text} ${line.trim()}`.trim();
+    if (!line.trim()) return;
+    if (!current) {
+      introductoryLines.push(line.trim());
+      return;
+    }
+    current.text = `${current.text}${current.text ? '\n' : ''}${line.trim()}`;
   };
 
   for (const rawLine of lines) {
@@ -95,35 +115,72 @@ export const extractLegalArticles = (text: string): LegalArticle[] => {
 
   if (current) articles.push(current);
 
+  if (articles.length === 0) {
+    return [{ number: 0, title: 'Texto normativo', text: normalized, hierarchy: [] }];
+  }
+
+  if (introductoryLines.length > 0) {
+    articles.unshift({
+      number: 0,
+      title: 'Texto introductorio',
+      text: introductoryLines.join('\n'),
+      hierarchy: [],
+    });
+  }
+
   return articles.length > 0
     ? articles
-    : [{ number: 1, title: 'Artículo 1', text: normalized, hierarchy: [] }];
+    : [{ number: 0, title: 'Texto normativo', text: normalized, hierarchy: [] }];
 };
 
 export const chunkArticle = (article: LegalArticle): LegalChunk[] => {
-  const tokens = getTokens(article.text);
-  if (tokens.length === 0) {
-    return [{ number: 1, text: article.title, page: 1 }];
+  const heading = article.title.trim();
+  const headingTokens = getTokens(heading);
+  const contentLimit = Math.max(1, MAX_TOKENS - headingTokens.length);
+  const paragraphs = article.text
+    .split(/\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+
+  if (paragraphs.length === 0) {
+    return [{ number: 1, text: heading, page: null }];
   }
 
-  const chunks: LegalChunk[] = [];
-  let start = 0;
-  let chunkNumber = 1;
+  const contentChunks: string[] = [];
+  let currentParagraphs: string[] = [];
+  let currentWordCount = 0;
+  const flushParagraphs = (): void => {
+    if (currentParagraphs.length === 0) return;
+    contentChunks.push(currentParagraphs.join('\n'));
+    currentParagraphs = [];
+    currentWordCount = 0;
+  };
 
-  while (start < tokens.length) {
-    const end = Math.min(start + MAX_TOKENS, tokens.length);
-    chunks.push({
-      number: chunkNumber,
-      text: tokens.slice(start, end).join(' '),
-      page: Math.max(1, Math.floor(start / 450) + 1),
-    });
-    chunkNumber += 1;
+  for (const paragraph of paragraphs) {
+    const words = getTokens(paragraph);
+    if (words.length > contentLimit) {
+      flushParagraphs();
+      let start = 0;
+      while (start < words.length) {
+        const end = Math.min(start + contentLimit, words.length);
+        contentChunks.push(words.slice(start, end).join(' '));
+        if (end === words.length) break;
+        start = end - Math.min(OVERLAP_TOKENS, contentLimit - 1);
+      }
+      continue;
+    }
 
-    if (end === tokens.length) break;
-    start = end - OVERLAP_TOKENS;
+    if (currentWordCount + words.length > contentLimit) flushParagraphs();
+    currentParagraphs.push(paragraph);
+    currentWordCount += words.length;
   }
 
-  return chunks;
+  flushParagraphs();
+  return contentChunks.map((content, index) => ({
+    number: index + 1,
+    text: [heading, content].filter(Boolean).join('\n'),
+    page: null,
+  }));
 };
 
 const getDocument = async (client: PoolClient, documentId: string) => {
@@ -131,8 +188,11 @@ const getDocument = async (client: PoolClient, documentId: string) => {
     id_documento: string;
     id_normativa: string;
     url_fuente: string | null;
+    storage_path: string | null;
+    storage_bucket: string | null;
+    es_version_actual: boolean;
   }>(
-    `SELECT id_documento, id_normativa, url_fuente
+    `SELECT id_documento, id_normativa, url_fuente, storage_path, storage_bucket, es_version_actual
      FROM documento_legal
      WHERE id_documento = $1`,
     [documentId]
@@ -153,22 +213,44 @@ export const chunkLegalDocument = async (documentId: string): Promise<ChunkingRe
     const document = await getDocument(client, documentId);
     normativeId = document.id_normativa;
 
-    if (!document.url_fuente || (!document.url_fuente.startsWith('file:') && !document.url_fuente.includes(path.sep))) {
+    if (!document.es_version_actual) {
+      throw new Error('Fallo en la extracción o fragmentación del texto normativo');
+    }
+    if (document.storage_path && document.storage_bucket !== SupabaseStorageService.bucket) {
+      throw new Error('El bucket Storage del documento no coincide con la configuración del servidor.');
+    }
+
+    if (!document.storage_path && (!document.url_fuente || (!document.url_fuente.startsWith('file:') && !document.url_fuente.includes(path.sep)))) {
       throw new Error('Fallo en la extracción o fragmentación del texto normativo');
     }
 
-    const filePath = document.url_fuente.startsWith('file:')
-      ? new URL(document.url_fuente).pathname
-      : document.url_fuente;
-    const fileBuffer = await fs.readFile(filePath).catch(() => {
+    const fileBuffer = document.storage_path
+      ? await SupabaseStorageService.download(document.storage_path)
+      : await fs.readFile(
+        document.url_fuente!.startsWith('file:')
+          ? new URL(document.url_fuente!).pathname
+          : document.url_fuente!
+      ).catch(() => {
+        throw new Error('Fallo en la extracción o fragmentación del texto normativo');
+      });
+
+    if (
+      fileBuffer.length === 0
+      || fileBuffer.length > MAX_PDF_BYTES
+      || !fileBuffer.subarray(0, 1024).includes(Buffer.from('%PDF-'))
+    ) {
       throw new Error('Fallo en la extracción o fragmentación del texto normativo');
-    });
+    }
 
     const pdfData = await pdfParse(fileBuffer);
-    if (!pdfData || !pdfData.text || pdfData.text.trim().length === 0) {
+    const fullText = normalizeText(pdfData?.text || '');
+    if (!pdfData || fullText.length === 0) {
       throw new Error('Fallo en la extracción o fragmentación del texto normativo');
     }
-    const articles = extractLegalArticles(pdfData.text || '');
+    const articles = extractLegalArticles(fullText);
+    if (articles.every((article) => getTokens(article.text).length === 0)) {
+      throw new Error('Fallo en la extracción o fragmentación del texto normativo');
+    }
 
     await client.query('BEGIN');
     await client.query(
@@ -197,8 +279,20 @@ export const chunkLegalDocument = async (documentId: string): Promise<ChunkingRe
     }
 
     await client.query(
-      `UPDATE normativa SET estado = 'Pendiente de Vectorización' WHERE id_normativa = $1`,
-      [normativeId]
+      `UPDATE normativa
+       SET estado_procesamiento = 'PROCESANDO', error_procesamiento = NULL
+       WHERE id_normativa = $1
+         AND EXISTS (
+           SELECT 1 FROM documento_legal
+           WHERE id_documento = $2 AND es_version_actual = TRUE
+         )`,
+      [normativeId, documentId]
+    );
+    await client.query(
+      `UPDATE documento_legal
+       SET estado_procesamiento = 'PROCESANDO', error_procesamiento = NULL
+       WHERE id_documento = $1`,
+      [documentId]
     );
     await client.query('COMMIT');
 
@@ -207,13 +301,30 @@ export const chunkLegalDocument = async (documentId: string): Promise<ChunkingRe
       normativeId,
       articles: articles.length,
       fragments,
-      estado: 'Pendiente de Vectorización',
+      estado: 'PROCESANDO',
     };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     if (normativeId) {
       await client
-        .query(`UPDATE normativa SET estado = 'Error de Procesamiento' WHERE id_normativa = $1`, [normativeId])
+        .query(
+          `UPDATE normativa
+           SET estado_procesamiento = 'ERROR', error_procesamiento = $2
+           WHERE id_normativa = $1
+             AND EXISTS (
+               SELECT 1 FROM documento_legal
+               WHERE id_documento = $3 AND es_version_actual = TRUE
+             )`,
+          [normativeId, 'Fallo en la extracción o fragmentación del texto normativo', documentId]
+        )
+        .catch(() => undefined);
+      await client
+        .query(
+          `UPDATE documento_legal
+           SET estado_procesamiento = 'ERROR', error_procesamiento = $2
+           WHERE id_documento = $1`,
+          [documentId, 'Fallo en la extracción o fragmentación del texto normativo']
+        )
         .catch(() => undefined);
     }
     console.error('Fallo en la extracción o fragmentación del texto normativo', error);
@@ -223,4 +334,4 @@ export const chunkLegalDocument = async (documentId: string): Promise<ChunkingRe
   }
 };
 
-export { MAX_TOKENS, OVERLAP_TOKENS };
+export { MAX_PDF_BYTES, MAX_TOKENS, OVERLAP_TOKENS };

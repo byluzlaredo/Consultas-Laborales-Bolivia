@@ -6,11 +6,6 @@ const pool = new Pool({ connectionString: process.env.DATABASE_SISTEMA_URL || 'p
 
 const getAuthenticatedUserId = (req: Request): number => Number(req.user?.id);
 
-const toDatabaseDate = (date: string): string => {
-  const [day, month, year] = date.split('/');
-  return `${year}-${month}-${day}`;
-};
-
 export const createLaborDocument = async (req: Request, res: Response): Promise<void> => {
   const { tipo, titulo, contenido, formato = 'PDF' } = req.body;
   const userId = getAuthenticatedUserId(req);
@@ -66,42 +61,9 @@ export const calculateBenefits = async (req: Request, res: Response): Promise<vo
     // Generar informe formateado
     const informe = generarInforme(resultado);
 
-    // Guardar en base de datos
-    const saved = await pool.query(
-      'INSERT INTO calculo_laboral (id_usuario, tipo_calculo, salario, fecha_ingreso, fecha_salida, resultado) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id_calculo',
-      [
-        getAuthenticatedUserId(req),
-        motivo,
-        resultado.spi,
-        toDatabaseDate(fechaIngreso),
-        toDatabaseDate(fechaRetiro),
-        resultado.totalFiniquito,
-      ]
-    );
-
-    const calculationId = saved.rows[0].id_calculo;
-
-    // Guardar detalles de cálculo
-    const conceptos = [
-      { concepto: 'Indemnización por Tiempo de Servicios', monto: resultado.indemnizacion.subtotal },
-      { concepto: 'Desahucio', monto: resultado.desahucio.subtotal },
-      { concepto: 'Aguinaldo Proporcional', monto: resultado.aguinaldo.subtotal },
-      { concepto: 'Vacaciones No Gozadas', monto: resultado.vacaciones.subtotal },
-    ];
-
-    for (const { concepto, monto } of conceptos) {
-      if (monto > 0) {
-        await pool.query(
-          'INSERT INTO detalle_calculo (id_calculo, concepto, monto) VALUES ($1, $2, $3)',
-          [calculationId, concepto, monto]
-        );
-      }
-    }
-
     res.json({
       success: true,
       data: {
-        calculationId,
         resultado,
         informe,
       },
@@ -115,11 +77,10 @@ export const calculateBenefits = async (req: Request, res: Response): Promise<vo
 export const getHistory = async (req: Request, res: Response): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
   try {
-    const [documents, calculations, chats] = await Promise.all([
-      pool.query('SELECT id_documento AS id, titulo AS title, contenido AS content, fecha_creacion AS created_at FROM documento_laboral WHERE id_usuario = $1 ORDER BY fecha_creacion DESC', [userId]),
-      pool.query('SELECT id_calculo AS id, tipo_calculo AS title, resultado AS content, fecha_calculo AS created_at FROM calculo_laboral WHERE id_usuario = $1 ORDER BY fecha_calculo DESC', [userId]),
+    const [documents, chats] = await Promise.all([
+      pool.query('SELECT id_documento AS id, titulo AS title, contenido AS content, formato, fecha_creacion AS created_at FROM documento_laboral WHERE id_usuario = $1 ORDER BY fecha_creacion DESC', [userId]),
       pool.query('SELECT id_chat AS id, titulo AS title, fecha_creacion AS created_at FROM chat WHERE id_usuario = $1 ORDER BY fecha_creacion DESC', [userId]),
     ]);
-    res.json({ success: true, data: { documents: documents.rows, calculations: calculations.rows, chats: chats.rows } });
+    res.json({ success: true, data: { documents: documents.rows, chats: chats.rows } });
   } catch (error) { console.error(error); res.status(500).json({ success: false, message: 'No se pudo cargar el historial.' }); }
 };

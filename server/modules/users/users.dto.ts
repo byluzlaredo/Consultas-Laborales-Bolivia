@@ -23,6 +23,4 @@ export interface CreateAdminUserDto {
   nombre: string;
   apellido: string;
   correo: string;
-  password: string;
-  passwordConfirm: string;
 }

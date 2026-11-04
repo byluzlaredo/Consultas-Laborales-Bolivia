@@ -7,7 +7,10 @@ test('usabilidad conserva campos etiquetados en la calculadora', () => {
   const source = readProjectSource('src/pages/user/BenefitsCalculatorPage.tsx');
 
   // Act
-  const hasLabels = (source.match(/<label\b/g) || []).length >= 5;
+  const hasLabels = source.includes('const fieldLabels')
+    && source.includes('htmlFor={field}')
+    && source.includes('renderDateField')
+    && source.includes('renderAmountField');
 
   // Assert
   assert.equal(hasLabels, true);

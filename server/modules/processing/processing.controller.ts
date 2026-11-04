@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { NormativaService } from '../normativa/normativa.service.js';
 import { queryDb } from '../../database/index.js';
-import { processLegalDocument } from '../../controllers/ragPipelineController.js';
+import { processClaimedLegalDocument } from './legalProcessingService.js';
 
 class ProcessingController {
   async procesarNormativa(req: Request, res: Response): Promise<void> {
@@ -21,38 +21,28 @@ class ProcessingController {
         return;
       }
 
-      // Obtener ruta del archivo de la versión actual
-      const versionResult = await queryDb(
-        'SELECT url_fuente FROM documento_legal WHERE id_normativa = $1 LIMIT 1',
+      const versionResult = await queryDb<{ id_documento: string }>(
+        `SELECT id_documento
+         FROM documento_legal
+         WHERE id_normativa = $1 AND es_version_actual = TRUE
+         LIMIT 1`,
         [normativaId],
         true
       );
-      
-      const version = Array.isArray(versionResult) ? versionResult[0] : versionResult;
-      if (!version?.url_fuente) {
+      const version = versionResult[0];
+      if (!version) {
         res.status(404).json({ message: 'Archivo de normativa no encontrado' });
         return;
       }
 
-      // Procesar de forma síncrona para confirmar chunks y embeddings antes de responder.
-      await NormativaService.changeStatus(normativaId, { estado: 'PROCESANDO' });
-
-      const document = await queryDb<{ id_documento: string }>(
-        'SELECT id_documento FROM documento_legal WHERE id_normativa = $1 ORDER BY version DESC LIMIT 1',
-        [normativaId],
-        true
-      );
-      const pipeline = await processLegalDocument(document[0].id_documento);
+      await processClaimedLegalDocument(version.id_documento);
 
       res.json({
         success: true,
         message: 'Documento normativo registrado e indexado con éxito',
         normativaId,
-        pipeline,
       });
     } catch (error) {
-      const failedNormativaId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      if (failedNormativaId) await NormativaService.changeStatus(failedNormativaId, { estado: 'ERROR' }).catch(() => undefined);
       console.error('Error initiating processing:', error);
       res.status(500).json({
         message: error instanceof Error ? error.message : 'Error al iniciar procesamiento',
@@ -70,12 +60,11 @@ class ProcessingController {
     }
 
     try {
-      // Actualizar estado a PENDIENTE_PROCESAMIENTO
-      await NormativaService.changeStatus(normativaId, { estado: 'PENDIENTE_PROCESAMIENTO' });
+      await NormativaService.setProcessingStatus(normativaId, 'PENDIENTE', null);
 
       res.json({
         success: true,
-        message: 'Procesamiento reintenado',
+        message: 'Procesamiento reintentado',
         normativaId,
       });
     } catch (error) {
@@ -105,18 +94,44 @@ class ProcessingController {
 
       // Contar fragmentos procesados
       const fragmentosResult = await queryDb<{ cantidad: number }>(
-        'SELECT COUNT(*) as cantidad FROM fragmentos_normativa WHERE id_normativa = $1',
+        `SELECT COUNT(*)::INTEGER AS cantidad
+         FROM fragmento_legal f
+         JOIN articulo a ON a.id_articulo = f.id_articulo
+         JOIN documento_legal d ON d.id_documento = a.id_documento
+         WHERE d.id_normativa = $1 AND d.es_version_actual = TRUE`,
         [normativaId],
         true
       );
 
-      const fragmentos = Array.isArray(fragmentosResult) ? fragmentosResult[0] : fragmentosResult;
+      const progressResult = await queryDb<{
+        processing_step: string | null;
+        processing_attempts: number;
+        processing_started_at: string | null;
+        processing_finished_at: string | null;
+      }>(
+        `SELECT processing_step, processing_attempts,
+                processing_started_at, processing_finished_at
+         FROM documento_legal
+         WHERE id_normativa = $1 AND es_version_actual = TRUE
+         LIMIT 1`,
+        [normativaId],
+        true
+      );
+
+      const fragmentos = fragmentosResult[0];
+      const progress = progressResult[0];
 
       res.json({
         normativaId,
-        estado: normativa.estado,
+        estado: normativa.estado_procesamiento,
+        estadoVigencia: normativa.estado_vigencia,
+        error: normativa.error_procesamiento,
         titulo: normativa.titulo,
         fragmentosProcesados: fragmentos?.cantidad || 0,
+        etapa: progress?.processing_step ?? null,
+        intentos: progress?.processing_attempts ?? 0,
+        iniciadoEn: progress?.processing_started_at ?? null,
+        finalizadoEn: progress?.processing_finished_at ?? null,
         fechaCreacion: normativa.fecha_creacion,
       });
     } catch (error) {
@@ -130,13 +145,25 @@ class ProcessingController {
   async listarEnProceso(req: Request, res: Response): Promise<void> {
     try {
       const normativas = await queryDb(
-        `SELECT id_normativa, titulo, estado, fecha_creacion, 
-                (SELECT COUNT(*) FROM fragmentos_normativa WHERE id_normativa = n.id_normativa) as cantidad_fragmentos
+        `SELECT id_normativa, titulo, estado_procesamiento, fecha_creacion,
+                (SELECT d.processing_step
+                 FROM documento_legal d
+                 WHERE d.id_normativa = n.id_normativa AND d.es_version_actual = TRUE
+                 LIMIT 1) AS etapa,
+                (SELECT d.processing_attempts
+                 FROM documento_legal d
+                 WHERE d.id_normativa = n.id_normativa AND d.es_version_actual = TRUE
+                 LIMIT 1) AS intentos,
+                (SELECT COUNT(*)
+                 FROM fragmento_legal f
+                 JOIN articulo a ON a.id_articulo = f.id_articulo
+                 JOIN documento_legal d ON d.id_documento = a.id_documento
+                 WHERE d.id_normativa = n.id_normativa AND d.es_version_actual = TRUE) AS cantidad_fragmentos
          FROM normativa n
-         WHERE estado IN ('PROCESANDO', 'PENDIENTE_PROCESAMIENTO')
+         WHERE estado_procesamiento IN ('PROCESANDO', 'PENDIENTE', 'ERROR')
          ORDER BY fecha_creacion DESC`,
         [],
-        false
+        true
       );
 
       res.json({

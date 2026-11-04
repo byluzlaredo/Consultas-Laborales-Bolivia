@@ -28,6 +28,7 @@ CREATE TABLE usuario (
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ultimo_acceso TIMESTAMP,
+    debe_cambiar_password BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -66,12 +67,14 @@ CREATE TABLE chat (
 CREATE TABLE consulta (
     id_consulta SERIAL PRIMARY KEY,
     id_chat INTEGER NOT NULL REFERENCES chat(id_chat) ON DELETE CASCADE,
+    request_id UUID,
     pregunta TEXT NOT NULL,
     tipo_consulta VARCHAR(100) NOT NULL,
     estado VARCHAR(50) NOT NULL DEFAULT 'pendiente',
     tiempo_respuesta DOUBLE PRECISION,
     fecha_consulta TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE UNIQUE INDEX idx_consulta_request_id_unique ON consulta (request_id);
 
 CREATE TABLE respuesta (
     id_respuesta SERIAL PRIMARY KEY,
@@ -80,6 +83,7 @@ CREATE TABLE respuesta (
     contenido TEXT NOT NULL,
     tokens_prompt INTEGER,
     tokens_respuesta INTEGER,
+    referencias JSONB NOT NULL DEFAULT '[]'::jsonb,
     fecha_respuesta TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

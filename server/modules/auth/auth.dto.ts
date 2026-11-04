@@ -76,6 +76,7 @@ export interface UserResponse {
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
+  debe_cambiar_password: boolean;
 }
 
 // Payload del JWT
@@ -83,4 +84,5 @@ export interface JwtPayload {
   id: number;
   correo: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  debe_cambiar_password?: boolean;
 }

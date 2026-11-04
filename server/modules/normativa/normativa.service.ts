@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { queryDb, queryDbSingle, execDb } from '../../database/index.js';
+import { getClient, queryDb, queryDbSingle } from '../../database/index.js';
+import { SupabaseStorageService } from './supabaseStorage.service.js';
 import type {
   UploadNormativaDto,
   UpdateNormativaDto,
@@ -16,7 +17,12 @@ interface NormativaDb {
   fuente: string;
   fecha_publicacion: string | null;
   estado: string;
+  estado_vigencia: string;
+  estado_procesamiento: string;
+  error_procesamiento: string | null;
   fecha_creacion: string;
+  version_actual?: string | null;
+  cantidad_versiones?: number;
 }
 
 interface VersionDb {
@@ -27,10 +33,31 @@ interface VersionDb {
   estado: string;
   fecha_version: string;
   fecha_creacion: string;
+  estado_procesamiento?: string;
+  es_version_actual?: boolean;
+  id_version_anterior?: string | null;
+  subido_por?: number | null;
 }
 
 export class NormativaService {
   static readonly allowedTypes = ['Ley', 'Decreto Supremo', 'Resolución Ministerial'];
+  static readonly allowedLegalStatuses = ['ACTIVO', 'INACTIVO', 'DEROGADA', 'MODIFICADA'];
+
+  private static isLegalStatus(value: string): value is ChangeStatusDto['estado'] {
+    return this.allowedLegalStatuses.includes(value);
+  }
+
+  static validatePdfContent(file: Buffer): { valid: boolean; message?: string } {
+    const pdfHeader = Buffer.from('%PDF-');
+    const header = file.subarray(0, Math.min(file.length, 1024));
+    if (header.indexOf(pdfHeader) === -1) {
+      return {
+        valid: false,
+        message: 'Formato de archivo no válido. Solo se permiten archivos PDF',
+      };
+    }
+    return { valid: true };
+  }
 
   static normalizeStatus(status?: string): string {
     const value = `${status ?? ''}`.trim();
@@ -104,46 +131,93 @@ export class NormativaService {
       };
     }
 
+    if (!this.isValidPublicationDate(String(data.fecha_publicacion))) {
+      return { valid: false, message: 'Fecha de publicación inválida' };
+    }
+
     return { valid: true };
+  }
+
+  private static isValidPublicationDate(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  private static async removeUploadedObject(objectPath: string): Promise<void> {
+    try {
+      await SupabaseStorageService.remove(objectPath);
+    } catch (error) {
+      console.error('No se pudo compensar la carga de Storage; requiere reconciliación:', {
+        objectPath,
+        error: error instanceof Error ? error.message : 'Error desconocido',
+      });
+      throw new Error(`La operación falló y el archivo requiere limpieza manual: ${objectPath}`);
+    }
   }
 
   static async createNormativa(
     data: UploadNormativaDto,
-    archivo_path: string
+    file: Buffer,
+    uploadedBy?: number
   ): Promise<{ normativa: NormativaResponse; version: VersionResponse }> {
     const metadataValidation = this.validateMetadata(data);
     if (!metadataValidation.valid) {
       throw new Error(metadataValidation.message);
     }
-
-    const date = new Date(data.fecha_publicacion);
-    if (isNaN(date.getTime())) {
-      throw new Error('Fecha de publicación inválida');
-    }
+    const fileValidation = this.validatePdfContent(file);
+    if (!fileValidation.valid) throw new Error(fileValidation.message);
 
     const id_normativa = uuidv4();
     const id_version = uuidv4();
+    const objectPath = `${id_normativa}/v1/${id_version}.pdf`;
+    const client = await getClient(true);
+    let uploaded = false;
 
-    await execDb(
-      `INSERT INTO normativa (id_normativa, titulo, tipo, numero, fuente, fecha_publicacion, estado)
-       VALUES ($1, $2, $3, $4, $5, $6, 'PENDIENTE_PROCESAMIENTO')`,
-      [
-        id_normativa,
-        data.titulo.trim(),
-        data.tipo,
-        data.numero.trim(),
-        data.fuente.trim(),
-        data.fecha_publicacion,
-      ],
-      true
-    );
-
-    await execDb(
-      `INSERT INTO documento_legal (id_documento, id_normativa, nombre, url_fuente, version, total_paginas)
-       VALUES ($1, $2, $3, $4, '1', NULL)`,
-      [id_version, id_normativa, `${data.titulo.trim()}_v1.pdf`, archivo_path],
-      true
-    );
+    try {
+      await SupabaseStorageService.upload(objectPath, file);
+      uploaded = true;
+      await client.query('BEGIN');
+      await client.query(
+        `INSERT INTO normativa
+           (id_normativa, titulo, tipo, numero, fuente, fecha_publicacion, estado,
+            estado_vigencia, estado_procesamiento, actualizado_por)
+         VALUES ($1, $2, $3, $4, $5, $6, 'INACTIVO', 'INACTIVO', 'PENDIENTE', $7)`,
+        [
+          id_normativa,
+          data.titulo.trim(),
+          data.tipo,
+          data.numero.trim(),
+          data.fuente.trim(),
+          data.fecha_publicacion,
+          uploadedBy ?? null,
+        ]
+      );
+      await client.query(
+        `INSERT INTO documento_legal
+           (id_documento, id_normativa, nombre, url_fuente, version, total_paginas,
+            storage_bucket, storage_path, es_version_actual, estado_procesamiento, subido_por)
+         VALUES ($1, $2, $3, $4, '1', NULL, $5, $6, TRUE, 'PENDIENTE', $7)`,
+        [
+          id_version,
+          id_normativa,
+          `${data.titulo.trim()}_v1.pdf`,
+          `supabase://${SupabaseStorageService.bucket}/${objectPath}`,
+          SupabaseStorageService.bucket,
+          objectPath,
+          uploadedBy ?? null,
+        ]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      if (uploaded) await this.removeUploadedObject(objectPath).catch((cleanupError) => {
+        console.error(cleanupError);
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
 
     return {
       normativa: {
@@ -153,7 +227,10 @@ export class NormativaService {
         numero: data.numero.trim(),
         fuente: data.fuente.trim(),
         fecha_publicacion: data.fecha_publicacion,
-        estado: 'Pendiente de Procesamiento',
+        estado: 'INACTIVO',
+        estado_vigencia: 'INACTIVO',
+        estado_procesamiento: 'PENDIENTE',
+        error_procesamiento: null,
         fecha_creacion: new Date().toISOString(),
         version: 1,
         activa: false,
@@ -162,239 +239,535 @@ export class NormativaService {
         id_version,
         id_normativa,
         numero_version: 1,
-        archivo_url: archivo_path,
-        estado: 'PENDIENTE_PROCESAMIENTO',
+        archivo_url: `supabase://${SupabaseStorageService.bucket}/${objectPath}`,
+        estado: 'PENDIENTE',
         fecha_version: new Date().toISOString(),
         fecha_creacion: new Date().toISOString(),
+        estado_procesamiento: 'PENDIENTE',
+        es_version_actual: true,
+        id_version_anterior: null,
+        subido_por: uploadedBy ?? null,
       },
     };
   }
 
-  static async addVersion(id_normativa: string, archivo_path: string, metadata?: Partial<UploadNormativaDto>): Promise<NormativaResponse> {
-    if (!archivo_path) {
-      throw new Error('Debe adjuntar un archivo PDF válido');
+  static async addVersion(
+    id_normativa: string,
+    file: Buffer,
+    uploadedBy?: number,
+    metadata?: Partial<UploadNormativaDto>
+  ): Promise<NormativaResponse> {
+    if (!this.validatePdfContent(file).valid) {
+      throw new Error('Formato de archivo no válido. Solo se permiten archivos PDF');
+    }
+    if (metadata && Object.keys(metadata).length > 0) {
+      const current = await this.getNormativaById(id_normativa);
+      const metadataValidation = this.validateMetadata({
+        titulo: metadata.titulo ?? current.titulo,
+        tipo: metadata.tipo ?? current.tipo as UploadNormativaDto['tipo'],
+        numero: metadata.numero ?? current.numero,
+        fuente: metadata.fuente ?? current.fuente,
+        fecha_publicacion: metadata.fecha_publicacion ?? current.fecha_publicacion ?? '',
+      });
+      if (!metadataValidation.valid) throw new Error(metadataValidation.message);
     }
 
-    const nextVersion = await queryDbSingle<{ next_version: number }>(
-      `SELECT COALESCE(MAX(CAST(version AS INTEGER)), 0) + 1 AS next_version
-       FROM documento_legal WHERE id_normativa = $1`,
-      [id_normativa],
-      true
-    );
-
-    const versionNumber = nextVersion?.next_version ?? 1;
     const id_documento = uuidv4();
+    const client = await getClient(true);
+    let objectPath = '';
+    let uploaded = false;
 
-    await execDb(
-      `INSERT INTO documento_legal (id_documento, id_normativa, nombre, url_fuente, version, total_paginas)
-       VALUES ($1, $2, $3, $4, $5, NULL)`,
-      [id_documento, id_normativa, `version_${versionNumber}.pdf`, archivo_path, String(versionNumber)],
-      true
-    );
+    try {
+      await client.query('BEGIN');
+      const normativaResult = await client.query<NormativaDb>(
+        'SELECT * FROM normativa WHERE id_normativa = $1 FOR UPDATE',
+        [id_normativa]
+      );
+      const normativa = normativaResult.rows[0];
+      if (!normativa) throw new Error('Normativa no encontrada');
 
-    if (metadata) {
-      const dataForUpdate: UpdateNormativaDto = {};
-      if (metadata.titulo) dataForUpdate.titulo = metadata.titulo.trim();
-      if (metadata.tipo) dataForUpdate.tipo = metadata.tipo;
-      if (metadata.numero) dataForUpdate.numero = metadata.numero.trim();
-      if (metadata.fuente) dataForUpdate.fuente = metadata.fuente.trim();
-      if (metadata.fecha_publicacion) dataForUpdate.fecha_publicacion = metadata.fecha_publicacion;
-      if (Object.keys(dataForUpdate).length > 0) {
-        await this.updateNormativa(id_normativa, dataForUpdate);
+      const versionResult = await client.query<{ next_version: number; previous_id: string | null }>(
+        `SELECT COALESCE(MAX(CASE WHEN version ~ '^[0-9]+$' THEN version::INTEGER ELSE 0 END), 0) + 1 AS next_version,
+                (SELECT id_documento FROM documento_legal
+                 WHERE id_normativa = $1
+                 ORDER BY CASE WHEN version ~ '^[0-9]+$' THEN version::INTEGER ELSE 0 END DESC,
+                          fecha_creacion DESC NULLS LAST
+                 LIMIT 1) AS previous_id
+         FROM documento_legal WHERE id_normativa = $1`,
+        [id_normativa]
+      );
+      const { next_version: versionNumber, previous_id: previousId } = versionResult.rows[0];
+      objectPath = `${id_normativa}/v${versionNumber}/${id_documento}.pdf`;
+
+      await SupabaseStorageService.upload(objectPath, file);
+      uploaded = true;
+      await client.query(
+        `INSERT INTO documento_legal
+           (id_documento, id_normativa, nombre, url_fuente, version, total_paginas,
+            storage_bucket, storage_path, id_version_anterior, es_version_actual,
+            estado_procesamiento, subido_por)
+         VALUES ($1, $2, $3, $4, $5, NULL, $6, $7, $8, FALSE, 'PENDIENTE', $9)`,
+        [
+          id_documento,
+          id_normativa,
+          `version_${versionNumber}.pdf`,
+          `supabase://${SupabaseStorageService.bucket}/${objectPath}`,
+          String(versionNumber),
+          SupabaseStorageService.bucket,
+          objectPath,
+          previousId,
+          uploadedBy ?? null,
+        ]
+      );
+      if (metadata && Object.keys(metadata).length > 0) {
+        await client.query(
+          `UPDATE normativa
+           SET titulo = $2, tipo = $3, numero = $4, fuente = $5, fecha_publicacion = $6,
+               actualizado_por = $7
+           WHERE id_normativa = $1`,
+          [
+            id_normativa,
+            (metadata.titulo ?? normativa.titulo).trim(),
+            metadata.tipo ?? normativa.tipo,
+            (metadata.numero ?? normativa.numero).trim(),
+            (metadata.fuente ?? normativa.fuente).trim(),
+            metadata.fecha_publicacion ?? normativa.fecha_publicacion,
+            uploadedBy ?? null,
+          ]
+        );
       }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      if (uploaded && objectPath) await this.removeUploadedObject(objectPath).catch((cleanupError) => {
+        console.error(cleanupError);
+      });
+      throw error;
+    } finally {
+      client.release();
     }
 
     return this.getNormativaById(id_normativa);
   }
 
-  static async getNormativas(): Promise<NormativaResponse[]> {
+  private static toNormativaResponse(normativa: NormativaDb): NormativaResponse {
+    const legalStatus = normativa.estado_vigencia || normativa.estado;
+    return {
+      id_normativa: normativa.id_normativa,
+      titulo: normativa.titulo,
+      tipo: normativa.tipo,
+      numero: normativa.numero,
+      fuente: normativa.fuente,
+      fecha_publicacion: normativa.fecha_publicacion,
+      estado: legalStatus,
+      estado_vigencia: legalStatus,
+      estado_procesamiento: normativa.estado_procesamiento || 'PENDIENTE',
+      error_procesamiento: normativa.error_procesamiento ?? null,
+      fecha_creacion: normativa.fecha_creacion,
+      version: Number.parseInt(normativa.version_actual || '1', 10) || 1,
+      cantidad_versiones: Number(normativa.cantidad_versiones || 0),
+      activa: legalStatus === 'ACTIVO',
+    };
+  }
+
+  static async getNormativas(filters: {
+    search?: string;
+    titulo?: string;
+    tipo?: string;
+    numero?: string;
+    fuente?: string;
+    estado?: string;
+    estado_procesamiento?: string;
+    fecha_desde?: string;
+    fecha_hasta?: string;
+  } = {}): Promise<NormativaResponse[]> {
+    if (filters.fecha_desde && !this.isValidPublicationDate(filters.fecha_desde)) {
+      throw new Error('Fecha inicial de búsqueda inválida');
+    }
+    if (filters.fecha_hasta && !this.isValidPublicationDate(filters.fecha_hasta)) {
+      throw new Error('Fecha final de búsqueda inválida');
+    }
+    if (filters.fecha_desde && filters.fecha_hasta && filters.fecha_desde > filters.fecha_hasta) {
+      throw new Error('El rango de fechas de búsqueda no es válido');
+    }
+
+    const conditions: string[] = [];
+    const values: string[] = [];
+    const addLikeFilter = (column: string, value?: string): void => {
+      if (!value?.trim()) return;
+      values.push(`%${value.trim()}%`);
+      conditions.push(`${column} ILIKE $${values.length}`);
+    };
+
+    addLikeFilter('n.titulo', filters.titulo);
+    addLikeFilter('n.numero', filters.numero);
+    addLikeFilter('n.fuente', filters.fuente);
+    if (filters.search?.trim()) {
+      values.push(`%${filters.search.trim()}%`);
+      const parameter = `$${values.length}`;
+      conditions.push(`(n.titulo ILIKE ${parameter} OR n.numero ILIKE ${parameter} OR n.fuente ILIKE ${parameter})`);
+    }
+    if (filters.tipo?.trim()) {
+      values.push(filters.tipo.trim());
+      conditions.push(`n.tipo = $${values.length}`);
+    }
+    if (filters.estado?.trim()) {
+      values.push(this.normalizeStatus(filters.estado));
+      conditions.push(`n.estado_vigencia = $${values.length}`);
+    }
+    if (filters.estado_procesamiento?.trim()) {
+      values.push(filters.estado_procesamiento.trim().toUpperCase());
+      conditions.push(`n.estado_procesamiento = $${values.length}`);
+    }
+    if (filters.fecha_desde) {
+      values.push(filters.fecha_desde);
+      conditions.push(`n.fecha_publicacion >= $${values.length}::date`);
+    }
+    if (filters.fecha_hasta) {
+      values.push(filters.fecha_hasta);
+      conditions.push(`n.fecha_publicacion <= $${values.length}::date`);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const normativas = await queryDb<NormativaDb>(
-      `SELECT * FROM normativa ORDER BY fecha_creacion DESC`,
-      [],
+      `SELECT n.*,
+              current_version.version AS version_actual,
+              (SELECT COUNT(*)::INTEGER FROM documento_legal versions
+               WHERE versions.id_normativa = n.id_normativa) AS cantidad_versiones
+       FROM normativa n
+       LEFT JOIN LATERAL (
+         SELECT version FROM documento_legal
+         WHERE id_normativa = n.id_normativa AND es_version_actual = TRUE
+         ORDER BY fecha_creacion DESC NULLS LAST LIMIT 1
+       ) current_version ON TRUE
+       ${where}
+       ORDER BY n.fecha_creacion DESC`,
+      values,
       true
     );
-
-    return normativas.map((n) => ({
-      id_normativa: n.id_normativa,
-      titulo: n.titulo,
-      tipo: n.tipo,
-      numero: n.numero,
-      fuente: n.fuente,
-      fecha_publicacion: n.fecha_publicacion,
-      estado: this.formatStatus(n.estado),
-      fecha_creacion: n.fecha_creacion,
-      version: 1,
-      activa: n.estado === 'ACTIVO',
-    }));
+    return normativas.map((normativa) => this.toNormativaResponse(normativa));
   }
 
   static async getNormativaById(id: string): Promise<NormativaResponse> {
     const normativa = await queryDbSingle<NormativaDb>(
-      'SELECT * FROM normativa WHERE id_normativa = $1',
+      `SELECT n.*,
+              current_version.version AS version_actual,
+              (SELECT COUNT(*)::INTEGER FROM documento_legal versions
+               WHERE versions.id_normativa = n.id_normativa) AS cantidad_versiones
+       FROM normativa n
+       LEFT JOIN LATERAL (
+         SELECT version FROM documento_legal
+         WHERE id_normativa = n.id_normativa AND es_version_actual = TRUE
+         ORDER BY fecha_creacion DESC NULLS LAST LIMIT 1
+       ) current_version ON TRUE
+       WHERE n.id_normativa = $1`,
       [id],
       true
     );
-
     if (!normativa) throw new Error('Normativa no encontrada');
-
-    return {
-      id_normativa: normativa.id_normativa,
-      titulo: normativa.titulo,
-      tipo: normativa.tipo,
-      numero: normativa.numero,
-      fuente: normativa.fuente,
-      fecha_publicacion: normativa.fecha_publicacion,
-      estado: this.formatStatus(normativa.estado),
-      fecha_creacion: normativa.fecha_creacion,
-      version: 1,
-      activa: normativa.estado === 'ACTIVO',
-    };
+    return this.toNormativaResponse(normativa);
   }
 
-  static async updateNormativa(id: string, data: UpdateNormativaDto): Promise<NormativaResponse> {
-    const updates: string[] = [];
-    const values: any[] = [];
-    let paramIndex = 1;
+  static async updateNormativa(
+    id: string,
+    data: UpdateNormativaDto,
+    updatedBy?: number
+  ): Promise<NormativaResponse> {
+    const client = await getClient(true);
+    try {
+      await client.query('BEGIN');
+      const currentResult = await client.query<{ estado_vigencia: string }>(
+        'SELECT estado_vigencia FROM normativa WHERE id_normativa = $1 FOR UPDATE',
+        [id]
+      );
+      const current = currentResult.rows[0];
+      if (!current) throw new Error('No se pudo actualizar la normativa');
 
-    if (data.titulo !== undefined) {
-      updates.push(`titulo = $${paramIndex++}`);
-      values.push(data.titulo.trim());
+      const updates: string[] = [];
+      const values: unknown[] = [];
+      const addUpdate = (column: string, value: unknown): void => {
+        values.push(value);
+        updates.push(`${column} = $${values.length}`);
+      };
+      if (data.titulo !== undefined) {
+        if (!data.titulo.trim()) throw new Error('El título es obligatorio');
+        addUpdate('titulo', data.titulo.trim());
+      }
+      if (data.tipo !== undefined) {
+        if (!this.allowedTypes.includes(data.tipo)) throw new Error('Tipo de norma inválido');
+        addUpdate('tipo', data.tipo);
+      }
+      if (data.numero !== undefined) {
+        if (!data.numero.trim()) throw new Error('El número es obligatorio');
+        addUpdate('numero', data.numero.trim());
+      }
+      if (data.fuente !== undefined) {
+        if (!data.fuente.trim()) throw new Error('La fuente es obligatoria');
+        addUpdate('fuente', data.fuente.trim());
+      }
+      if (data.fecha_publicacion !== undefined) {
+        if (!this.isValidPublicationDate(data.fecha_publicacion)) throw new Error('Fecha de publicación inválida');
+        addUpdate('fecha_publicacion', data.fecha_publicacion);
+      }
+
+      let nextStatus = current.estado_vigencia;
+      if (data.estado !== undefined) {
+        nextStatus = this.normalizeStatus(data.estado);
+        if (!this.isLegalStatus(nextStatus)) {
+          throw new Error('Estado de vigencia inválido');
+        }
+        addUpdate('estado_vigencia', nextStatus);
+        addUpdate('estado', nextStatus);
+      }
+      if (updatedBy !== undefined) addUpdate('actualizado_por', updatedBy);
+      if (updates.length > 0) {
+        values.push(id);
+        await client.query(
+          `UPDATE normativa SET ${updates.join(', ')} WHERE id_normativa = $${values.length}`,
+          values
+        );
+      }
+      if (nextStatus !== current.estado_vigencia) {
+        await client.query(
+          `INSERT INTO normativa_estado_historial
+             (id_normativa, estado_anterior, estado_nuevo, actualizado_por)
+           VALUES ($1, $2, $3, $4)`,
+          [id, current.estado_vigencia, nextStatus, updatedBy ?? null]
+        );
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
     }
+    return this.getNormativaById(id);
+  }
 
-    if (data.tipo !== undefined) {
-      updates.push(`tipo = $${paramIndex++}`);
-      values.push(data.tipo);
+  static async changeStatus(
+    id: string,
+    status: ChangeStatusDto,
+    updatedBy?: number
+  ): Promise<NormativaResponse> {
+    const estado = this.normalizeStatus(status.estado);
+    if (!this.isLegalStatus(estado)) {
+      throw new Error('Estado de vigencia inválido');
     }
+    return this.updateNormativa(id, { estado }, updatedBy);
+  }
 
-    if (data.numero !== undefined) {
-      updates.push(`numero = $${paramIndex++}`);
-      values.push(data.numero.trim());
-    }
-
-    if (data.fuente !== undefined) {
-      updates.push(`fuente = $${paramIndex++}`);
-      values.push(data.fuente.trim());
-    }
-
-    if (data.fecha_publicacion !== undefined) {
-      updates.push(`fecha_publicacion = $${paramIndex++}`);
-      values.push(data.fecha_publicacion);
-    }
-
-    if (data.estado !== undefined) {
-      updates.push(`estado = $${paramIndex++}`);
-      values.push(this.normalizeStatus(data.estado));
-    }
-
-    if (updates.length === 0) {
-      return this.getNormativaById(id);
-    }
-
-    values.push(id);
-
-    const normativa = await queryDbSingle<NormativaDb>(
-      `UPDATE normativa SET ${updates.join(', ')} WHERE id_normativa = $${paramIndex} RETURNING *`,
-      values,
+  static async getVersionHistory(id: string): Promise<VersionResponse[]> {
+    const versions = await queryDb<VersionDb>(
+      `SELECT id_documento AS id_version,
+              id_normativa,
+              COALESCE(NULLIF(version, '')::INTEGER, 1) AS numero_version,
+              url_fuente AS archivo_url,
+              estado_procesamiento AS estado,
+              fecha_creacion AS fecha_version,
+              fecha_creacion,
+              estado_procesamiento,
+              es_version_actual,
+              id_version_anterior,
+              subido_por
+       FROM documento_legal
+       WHERE id_normativa = $1
+       ORDER BY CASE WHEN version ~ '^[0-9]+$' THEN version::INTEGER ELSE 0 END DESC,
+                fecha_creacion DESC NULLS LAST`,
+      [id],
       true
     );
-
-    if (!normativa) throw new Error('No se pudo actualizar la normativa');
-
-    return {
-      id_normativa: normativa.id_normativa,
-      titulo: normativa.titulo,
-      tipo: normativa.tipo,
-      numero: normativa.numero,
-      fuente: normativa.fuente,
-      fecha_publicacion: normativa.fecha_publicacion,
-      estado: this.formatStatus(normativa.estado),
-      fecha_creacion: normativa.fecha_creacion,
-      version: 1,
-      activa: normativa.estado === 'ACTIVO',
-    };
+    return versions.map((version) => ({
+      id_version: version.id_version,
+      id_normativa: version.id_normativa,
+      numero_version: Number(version.numero_version),
+      archivo_url: version.archivo_url,
+      estado: version.estado,
+      fecha_version: version.fecha_version,
+      fecha_creacion: version.fecha_creacion,
+      estado_procesamiento: version.estado_procesamiento,
+      es_version_actual: version.es_version_actual,
+      id_version_anterior: version.id_version_anterior,
+      subido_por: version.subido_por,
+    }));
   }
 
-  static async changeStatus(id: string, status: ChangeStatusDto): Promise<NormativaResponse> {
-    const estado = this.normalizeStatus(status.estado) as
-      | 'PENDIENTE_PROCESAMIENTO'
-      | 'PROCESANDO'
-      | 'ACTIVO'
-      | 'DEROGADA'
-      | 'MODIFICADA'
-      | 'INACTIVO'
-      | 'ERROR';
-
-    if (!['ACTIVO', 'DEROGADA', 'MODIFICADA', 'INACTIVO', 'PENDIENTE_PROCESAMIENTO', 'PROCESANDO', 'ERROR'].includes(estado)) {
-      throw new Error('Estado de normativa inválido');
+  static async getVersionSignedUrl(idNormativa: string, versionId: string): Promise<string> {
+    const version = await queryDbSingle<{ storage_path: string | null; storage_bucket: string | null }>(
+      `SELECT storage_path, storage_bucket
+       FROM documento_legal WHERE id_normativa = $1 AND id_documento = $2`,
+      [idNormativa, versionId],
+      true
+    );
+    if (!version?.storage_path) throw new Error('El archivo de esta versión no está disponible en Storage.');
+    if (version.storage_bucket !== SupabaseStorageService.bucket) {
+      throw new Error('El archivo pertenece a un bucket Storage no configurado.');
     }
-    return this.updateNormativa(id, { estado });
+    return SupabaseStorageService.createSignedUrl(version.storage_path);
   }
 
-  static async activate(id: string): Promise<NormativaResponse> {
-    return this.changeStatus(id, { estado: 'ACTIVO' });
+  static async activateVersion(
+    idNormativa: string,
+    versionId: string,
+    updatedBy?: number
+  ): Promise<NormativaResponse> {
+    const client = await getClient(true);
+    try {
+      await client.query('BEGIN');
+      const normativaResult = await client.query(
+        'SELECT id_normativa FROM normativa WHERE id_normativa = $1 FOR UPDATE',
+        [idNormativa]
+      );
+      if (!normativaResult.rows[0]) throw new Error('Normativa no encontrada');
+
+      const versionResult = await client.query(
+        `SELECT id_documento FROM documento_legal
+         WHERE id_documento = $1 AND id_normativa = $2 FOR UPDATE`,
+        [versionId, idNormativa]
+      );
+      if (!versionResult.rows[0]) throw new Error('La versión seleccionada no pertenece a esta normativa');
+
+      await client.query(
+        `UPDATE documento_legal SET es_version_actual = FALSE WHERE id_normativa = $1`,
+        [idNormativa]
+      );
+      await client.query(
+        `UPDATE documento_legal SET es_version_actual = TRUE WHERE id_documento = $1`,
+        [versionId]
+      );
+      await client.query(
+        `UPDATE normativa
+         SET estado_procesamiento = 'PENDIENTE', error_procesamiento = NULL,
+             actualizado_por = $2
+         WHERE id_normativa = $1`,
+        [idNormativa, updatedBy ?? null]
+      );
+      await client.query(
+        `UPDATE documento_legal
+         SET estado_procesamiento = 'PENDIENTE', error_procesamiento = NULL,
+             processing_attempts = 0, processing_started_at = NULL, processing_heartbeat_at = NULL,
+             processing_finished_at = NULL, processing_step = NULL
+         WHERE id_documento = $1`,
+        [versionId]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return this.getNormativaById(idNormativa);
   }
 
-  static async deactivate(id: string): Promise<NormativaResponse> {
-    return this.changeStatus(id, { estado: 'INACTIVO' });
+  static async setProcessingStatus(
+    idNormativa: string,
+    status: 'PENDIENTE' | 'PROCESANDO' | 'PROCESADO' | 'ERROR',
+    errorMessage?: string | null,
+    versionId?: string
+  ): Promise<void> {
+    const client = await getClient(true);
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `UPDATE normativa
+         SET estado_procesamiento = $2, error_procesamiento = $3
+         WHERE id_normativa = $1`,
+        [idNormativa, status, errorMessage ?? null]
+      );
+      if (versionId) {
+        await client.query(
+          `UPDATE documento_legal
+           SET estado_procesamiento = $2, error_procesamiento = $3,
+               processing_attempts = CASE WHEN $2 = 'PENDIENTE' THEN 0 ELSE processing_attempts END,
+               processing_started_at = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_started_at END,
+               processing_heartbeat_at = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_heartbeat_at END,
+               processing_finished_at = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_finished_at END,
+               processing_step = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_step END
+           WHERE id_documento = $1 AND id_normativa = $4`,
+          [versionId, status, errorMessage ?? null, idNormativa]
+        );
+      } else {
+        await client.query(
+          `UPDATE documento_legal
+           SET estado_procesamiento = $2, error_procesamiento = $3,
+               processing_attempts = CASE WHEN $2 = 'PENDIENTE' THEN 0 ELSE processing_attempts END,
+               processing_started_at = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_started_at END,
+               processing_heartbeat_at = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_heartbeat_at END,
+               processing_finished_at = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_finished_at END,
+               processing_step = CASE WHEN $2 = 'PENDIENTE' THEN NULL ELSE processing_step END
+           WHERE id_normativa = $1 AND es_version_actual = TRUE`,
+          [idNormativa, status, errorMessage ?? null]
+        );
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  static async activate(id: string, updatedBy?: number): Promise<NormativaResponse> {
+    return this.changeStatus(id, { estado: 'ACTIVO' }, updatedBy);
+  }
+
+  static async deactivate(id: string, updatedBy?: number): Promise<NormativaResponse> {
+    return this.changeStatus(id, { estado: 'INACTIVO' }, updatedBy);
   }
 
   static async getStatistics(): Promise<{
     totalNormativas: number;
     activas: number;
     inactivas: number;
+    derogadas: number;
+    modificadas: number;
+    procesadas: number;
     pendienteProcesamiento: number;
     procesando: number;
     conError: number;
   }> {
     const stats = await queryDbSingle<{
-      total: number;
-      activas: number;
-      inactivas: number;
-      pendiente: number;
-      procesando: number;
-      error: number;
+      total: number | string;
+      activas: number | string;
+      inactivas: number | string;
+      derogadas: number | string;
+      modificadas: number | string;
+      procesadas: number | string;
+      pendiente: number | string;
+      procesando: number | string;
+      error: number | string;
     }>(
-      `SELECT 
-        COUNT(*) as total,
-        COALESCE(SUM(CASE WHEN estado = 'ACTIVO' THEN 1 ELSE 0 END), 0) as activas,
-        COALESCE(SUM(CASE WHEN estado = 'INACTIVO' THEN 1 ELSE 0 END), 0) as inactivas,
-        COALESCE(SUM(CASE WHEN estado = 'PENDIENTE_PROCESAMIENTO' THEN 1 ELSE 0 END), 0) as pendiente,
-        COALESCE(SUM(CASE WHEN estado = 'PROCESANDO' THEN 1 ELSE 0 END), 0) as procesando,
-        COALESCE(SUM(CASE WHEN estado = 'ERROR' THEN 1 ELSE 0 END), 0) as error
+      `SELECT
+        COUNT(*)::INTEGER AS total,
+        COUNT(*) FILTER (WHERE UPPER(estado_vigencia) = 'ACTIVO')::INTEGER AS activas,
+        COUNT(*) FILTER (WHERE UPPER(estado_vigencia) = 'INACTIVO')::INTEGER AS inactivas,
+        COUNT(*) FILTER (WHERE UPPER(estado_vigencia) = 'DEROGADA')::INTEGER AS derogadas,
+        COUNT(*) FILTER (WHERE UPPER(estado_vigencia) = 'MODIFICADA')::INTEGER AS modificadas,
+        COUNT(*) FILTER (WHERE UPPER(estado_procesamiento) = 'PROCESADO')::INTEGER AS procesadas,
+        COUNT(*) FILTER (WHERE UPPER(estado_procesamiento) IN ('PENDIENTE', 'PENDIENTE_PROCESAMIENTO'))::INTEGER AS pendiente,
+        COUNT(*) FILTER (WHERE UPPER(estado_procesamiento) = 'PROCESANDO')::INTEGER AS procesando,
+        COUNT(*) FILTER (WHERE UPPER(estado_procesamiento) = 'ERROR')::INTEGER AS error
        FROM normativa`,
       [],
       true
     );
 
     return {
-      totalNormativas: stats?.total || 0,
-      activas: stats?.activas || 0,
-      inactivas: stats?.inactivas || 0,
-      pendienteProcesamiento: stats?.pendiente || 0,
-      procesando: stats?.procesando || 0,
-      conError: stats?.error || 0,
+      totalNormativas: Number(stats?.total ?? 0),
+      activas: Number(stats?.activas ?? 0),
+      inactivas: Number(stats?.inactivas ?? 0),
+      derogadas: Number(stats?.derogadas ?? 0),
+      modificadas: Number(stats?.modificadas ?? 0),
+      procesadas: Number(stats?.procesadas ?? 0),
+      pendienteProcesamiento: Number(stats?.pendiente ?? 0),
+      procesando: Number(stats?.procesando ?? 0),
+      conError: Number(stats?.error ?? 0),
     };
   }
 
   static async getNormativasByStatus(status: string): Promise<NormativaResponse[]> {
-    const normalizedStatus = this.normalizeStatus(status);
-    const normativas = await queryDb<NormativaDb>(
-      `SELECT * FROM normativa WHERE estado = $1 ORDER BY fecha_creacion DESC`,
-      [normalizedStatus],
-      true
-    );
-
-    return normativas.map((n) => ({
-      id_normativa: n.id_normativa,
-      titulo: n.titulo,
-      tipo: n.tipo,
-      numero: n.numero,
-      fuente: n.fuente,
-      fecha_publicacion: n.fecha_publicacion,
-      estado: this.formatStatus(n.estado),
-      fecha_creacion: n.fecha_creacion,
-      version: 1,
-      activa: n.estado === 'ACTIVO',
-    }));
+    return this.getNormativas({ estado: status });
   }
 }

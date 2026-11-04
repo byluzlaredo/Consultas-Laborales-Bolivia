@@ -174,7 +174,7 @@ export class PdfProcessingService {
     try {
       // Actualizar estado a PROCESANDO
       await execDb(
-        "UPDATE normativa SET estado = 'PROCESANDO' WHERE id_normativa = $1",
+        "UPDATE normativa SET estado_procesamiento = 'PROCESANDO' WHERE id_normativa = $1",
         [normativaId],
         true
       );
@@ -232,7 +232,7 @@ export class PdfProcessingService {
 
       // 4. Actualizar estado a ACTIVO
       await execDb(
-        "UPDATE normativa SET estado = 'ACTIVO' WHERE id_normativa = $1",
+        "UPDATE normativa SET estado_procesamiento = 'PROCESADO' WHERE id_normativa = $1",
         [normativaId],
         true
       );
@@ -249,7 +249,7 @@ export class PdfProcessingService {
 
       // Actualizar estado a ERROR
       await execDb(
-        "UPDATE normativa SET estado = 'ERROR' WHERE id_normativa = $1",
+        "UPDATE normativa SET estado_procesamiento = 'ERROR' WHERE id_normativa = $1",
         [normativaId],
         true
       );

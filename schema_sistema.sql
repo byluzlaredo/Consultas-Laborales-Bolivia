@@ -11,9 +11,10 @@ CREATE TABLE tipo_documento (
 
 CREATE TABLE configuracion_sistema (
     id_configuracion INTEGER PRIMARY KEY DEFAULT 1 CHECK (id_configuracion = 1),
-    temperatura NUMERIC(2,1) NOT NULL DEFAULT 0.2 CHECK (temperatura BETWEEN 0.0 AND 1.0),
-    max_tokens INTEGER NOT NULL DEFAULT 1024 CHECK (max_tokens BETWEEN 256 AND 2048),
+    temperatura NUMERIC(2,1) NOT NULL DEFAULT 0.2 CHECK (temperatura BETWEEN 0.0 AND 2.0),
+    max_tokens INTEGER NOT NULL DEFAULT 1024 CHECK (max_tokens BETWEEN 1 AND 128000),
     k_chunks INTEGER NOT NULL DEFAULT 5 CHECK (k_chunks BETWEEN 1 AND 10),
+    min_relevance NUMERIC(3,2) NOT NULL DEFAULT 0.20 CHECK (min_relevance BETWEEN 0.00 AND 1.00),
     system_prompt TEXT NOT NULL,
     fecha_actualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -33,6 +34,7 @@ CREATE TABLE usuario (
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ultimo_acceso TIMESTAMP,
+    debe_cambiar_password BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -71,12 +73,14 @@ CREATE TABLE chat (
 CREATE TABLE consulta (
     id_consulta SERIAL PRIMARY KEY,
     id_chat INTEGER NOT NULL REFERENCES chat(id_chat) ON DELETE CASCADE,
+    request_id UUID,
     pregunta TEXT NOT NULL,
     tipo_consulta VARCHAR(100) NOT NULL,
     estado VARCHAR(50) NOT NULL DEFAULT 'pendiente',
     tiempo_respuesta DOUBLE PRECISION,
     fecha_consulta TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE UNIQUE INDEX idx_consulta_request_id_unique ON consulta (request_id);
 
 CREATE TABLE respuesta (
     id_respuesta SERIAL PRIMARY KEY,
@@ -85,6 +89,7 @@ CREATE TABLE respuesta (
     contenido TEXT NOT NULL,
     tokens_prompt INTEGER,
     tokens_respuesta INTEGER,
+    referencias JSONB NOT NULL DEFAULT '[]'::jsonb,
     fecha_respuesta TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

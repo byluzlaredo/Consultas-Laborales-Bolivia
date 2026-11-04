@@ -8,8 +8,6 @@ const validAdminInput = {
   nombre: 'Ana',
   apellido: 'Pérez',
   correo: 'ana@example.com',
-  password: 'Admin123!',
-  passwordConfirm: 'Admin123!',
 };
 
 test('valida campos requeridos al crear una cuenta administrativa', () => {
@@ -19,23 +17,19 @@ test('valida campos requeridos al crear una cuenta administrativa', () => {
   }).valid, false);
 });
 
-test('rechaza correo inválido, contraseña débil y confirmación distinta', () => {
+test('rechaza correo inválido al crear cuenta administrativa', () => {
   assert.equal(UsersService.validateAdminUserInput({
     ...validAdminInput,
     correo: 'correo-invalido',
   }).error, 'El correo electrónico no es válido');
+});
 
-  assert.equal(UsersService.validateAdminUserInput({
-    ...validAdminInput,
-    password: 'weakpass',
-    passwordConfirm: 'weakpass',
-  }).error,
-  'La contraseña no cumple los requisitos. Requisitos faltantes: incluir una letra mayúscula, incluir un número, incluir un carácter especial (!@#$%^&*).');
+test('genera contraseñas temporales seguras y aleatorias', () => {
+  const first = UsersService.generateTemporaryPassword();
+  const second = UsersService.generateTemporaryPassword();
 
-  assert.equal(UsersService.validateAdminUserInput({
-    ...validAdminInput,
-    passwordConfirm: 'Otra123!',
-  }).error, 'Las contraseñas no coinciden');
+  assert.notEqual(first, second);
+  assert.equal(getPasswordRequirementsMessage(first), null);
 });
 
 test('indica exactamente cada requisito de contraseña que falta', () => {
@@ -62,9 +56,12 @@ test('protege el alta admin y fija ambos roles exclusivamente en el backend', ()
     serverSource,
     /app\.post\('\/api\/admin\/users', authGuard, adminGuard, createAdminUserController\)/
   );
-  assert.match(usersSource, /VALUES \(\$1, \$2, \$3, \$4, NULL, 'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP\)/);
+  assert.match(usersSource, /'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP, TRUE\)/);
+  assert.match(usersSource, /sendTemporaryPasswordEmail\(correo, nombre, temporaryPassword\)/);
   assert.match(
     authSource,
     /VALUES \(\$1, \$2, \$3, \$4, \$5, 'USUARIO', TRUE, CURRENT_TIMESTAMP\)/
   );
+  assert.match(usersSource, /debe_cambiar_password = FALSE/);
+  assert.match(readProjectSource('server/common/guards.ts'), /PASSWORD_CHANGE_REQUIRED/);
 });

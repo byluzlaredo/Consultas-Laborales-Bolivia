@@ -5,6 +5,35 @@ import { useAuth } from '../../context/AuthContext';
 export default function NavbarUser(): JSX.Element {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const linkClass = ({ isActive }: { isActive: boolean }): string => `flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${isActive ? 'bg-[#1F4E34] text-white' : 'text-slate-600 hover:bg-[#1F4E34]/10 hover:text-[#1F4E34]'}`;
-  return <header className="border-b border-slate-200 bg-white"><nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6 lg:px-8"><NavLink to="/chat" className="mr-auto flex items-center gap-2 font-bold text-[#1F4E34]"><MessageCircle size={20} />Consulta Laboral</NavLink><NavLink to="/chat" className={linkClass}><MessageCircle size={16} />Chat</NavLink><NavLink to="/documents" className={linkClass}><FileText size={16} />Documentos</NavLink><NavLink to="/calculator" className={linkClass}><Calculator size={16} />Calculadora</NavLink><NavLink to="/history" className={linkClass}><History size={16} />Historial</NavLink><span className="hidden text-xs text-slate-500 md:block">{user?.nombre}</span><button type="button" onClick={() => { logout(); navigate('/login'); }} className="rounded-xl p-2 text-slate-500 hover:bg-red-50 hover:text-red-700" title="Cerrar sesión"><LogOut size={17} /></button></nav></header>;
+  const linkClass = ({ isActive }: { isActive: boolean }): string => `flex min-w-0 items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold sm:gap-2 sm:px-2 sm:text-xs md:justify-start md:px-3 md:text-sm ${isActive ? 'bg-[#1F4E34] text-white' : 'text-slate-600 hover:bg-[#1F4E34]/10 hover:text-[#1F4E34]'}`;
+  return (
+    <header className="border-b border-slate-200 bg-white">
+      <nav className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-4 py-3 sm:px-6 lg:px-8 md:flex md:flex-wrap md:gap-2">
+        <NavLink to="/chat" className="flex min-w-0 items-center gap-2 font-bold text-[#1F4E34]">
+          <MessageCircle size={20} className="shrink-0" />
+          <span className="truncate">Consulta Laboral</span>
+        </NavLink>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-xs text-slate-500 md:block">{user?.nombre}</span>
+          <button type="button" onClick={() => { logout(); navigate('/login'); }} className="rounded-xl p-2 text-slate-500 hover:bg-red-50 hover:text-red-700" title="Cerrar sesión" aria-label="Cerrar sesión">
+            <LogOut size={17} />
+          </button>
+        </div>
+        <div className="col-span-2 grid grid-cols-4 gap-1 md:col-span-1 md:ml-auto md:flex md:items-center md:gap-2">
+          <NavLink to="/chat" aria-label="Chat" className={linkClass}>
+            <MessageCircle size={16} className="shrink-0" /><span>Chat</span>
+          </NavLink>
+          <NavLink to="/documents" aria-label="Documentos" className={linkClass}>
+            <FileText size={16} className="shrink-0" /><span className="md:hidden">Docs</span><span className="hidden md:inline">Documentos</span>
+          </NavLink>
+          <NavLink to="/calculator" aria-label="Cálculos laborales" className={linkClass}>
+            <Calculator size={16} className="shrink-0" /><span className="md:hidden">Cálc.</span><span className="hidden md:inline">Cálculos laborales</span>
+          </NavLink>
+          <NavLink to="/history" aria-label="Historial" className={linkClass}>
+            <History size={16} className="shrink-0" /><span className="md:hidden">Hist.</span><span className="hidden md:inline">Historial</span>
+          </NavLink>
+        </div>
+      </nav>
+    </header>
+  );
 }

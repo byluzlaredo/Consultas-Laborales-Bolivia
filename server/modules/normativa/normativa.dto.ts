@@ -14,12 +14,12 @@ export interface UpdateNormativaDto {
   numero?: string;
   fuente?: string;
   fecha_publicacion?: string;
-  estado?: 'PENDIENTE_PROCESAMIENTO' | 'PROCESANDO' | 'ACTIVO' | 'DEROGADA' | 'MODIFICADA' | 'INACTIVO' | 'ERROR';
+  estado?: 'ACTIVO' | 'DEROGADA' | 'MODIFICADA' | 'INACTIVO';
 }
 
 // DTO para cambiar estado
 export interface ChangeStatusDto {
-  estado: 'PENDIENTE_PROCESAMIENTO' | 'PROCESANDO' | 'ACTIVO' | 'DEROGADA' | 'MODIFICADA' | 'INACTIVO' | 'ERROR';
+  estado: 'ACTIVO' | 'DEROGADA' | 'MODIFICADA' | 'INACTIVO';
   errorMessage?: string;
 }
 
@@ -32,8 +32,12 @@ export interface NormativaResponse {
   fuente: string;
   fecha_publicacion: string | null;
   estado: string;
+  estado_vigencia: string;
+  estado_procesamiento: string;
+  error_procesamiento: string | null;
   fecha_creacion: string;
   version: number;
+  cantidad_versiones?: number;
   activa: boolean;
 }
 
@@ -46,4 +50,8 @@ export interface VersionResponse {
   estado: string;
   fecha_version: string;
   fecha_creacion: string;
+  estado_procesamiento?: string;
+  es_version_actual?: boolean;
+  id_version_anterior?: string | null;
+  subido_por?: number | null;
 }

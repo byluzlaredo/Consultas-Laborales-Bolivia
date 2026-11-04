@@ -37,6 +37,7 @@ interface UsuarioDb {
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
+  debe_cambiar_password?: boolean;
 }
 
 // Interfaz para token de recuperación
@@ -56,6 +57,7 @@ export class AuthService {
    */
   static async ensureDemoAdmin(): Promise<void> {
     await execDb('ALTER TABLE usuario ADD COLUMN IF NOT EXISTS departamento VARCHAR(50)');
+    await execDb('ALTER TABLE usuario ADD COLUMN IF NOT EXISTS debe_cambiar_password BOOLEAN NOT NULL DEFAULT FALSE');
     await execDb(`UPDATE usuario SET rol = CASE
       WHEN UPPER(TRIM(rol)) IN ('ADMINISTRADOR', 'ADMIN') THEN 'ADMINISTRADOR'
       ELSE 'USUARIO'
@@ -82,6 +84,7 @@ export class AuthService {
              password_hash = $3,
              rol = 'ADMINISTRADOR',
              activo = TRUE,
+             debe_cambiar_password = FALSE,
              updated_at = CURRENT_TIMESTAMP
          WHERE id_usuario = $1`,
         [existing.id_usuario, adminEmail, passwordHash]
@@ -90,8 +93,9 @@ export class AuthService {
     }
 
     await execDb(
-      `INSERT INTO usuario (nombre, apellido, correo, password_hash, rol, activo, fecha_registro, updated_at)
-       VALUES ($1, $2, $3, $4, 'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+      `INSERT INTO usuario
+         (nombre, apellido, correo, password_hash, rol, activo, fecha_registro, updated_at, debe_cambiar_password)
+       VALUES ($1, $2, $3, $4, 'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, FALSE)`,
       ['Administrador', 'Demo', adminEmail, passwordHash]
     );
   }
@@ -350,12 +354,17 @@ export class AuthService {
   }
 
   static async getActiveUserPayload(payload: JwtPayload): Promise<JwtPayload> {
-    const user = await queryDbSingle<Pick<UsuarioDb, 'id_usuario' | 'correo' | 'rol' | 'activo'>>(
-      'SELECT id_usuario, correo, rol, activo FROM usuario WHERE id_usuario = $1',
+    const user = await queryDbSingle<Pick<UsuarioDb, 'id_usuario' | 'correo' | 'rol' | 'activo' | 'debe_cambiar_password'>>(
+      'SELECT id_usuario, correo, rol, activo, debe_cambiar_password FROM usuario WHERE id_usuario = $1',
       [payload.id]
     );
     if (!user || !user.activo) throw new Error('La sesión ya no es válida');
-    return { id: user.id_usuario, correo: user.correo, rol: user.rol };
+    return {
+      id: user.id_usuario,
+      correo: user.correo,
+      rol: user.rol,
+      debe_cambiar_password: Boolean(user.debe_cambiar_password),
+    };
   }
 
   static async revokeToken(token: string): Promise<void> {
@@ -390,6 +399,7 @@ export class AuthService {
       id: user.id_usuario,
       correo: user.correo,
       rol: user.rol,
+      debe_cambiar_password: Boolean(user.debe_cambiar_password),
     };
 
     return jwt.sign(payload, config.jwt.secret, {
@@ -418,6 +428,7 @@ export class AuthService {
       activo: user.activo,
       fecha_registro: user.fecha_registro,
       ultimo_acceso: user.ultimo_acceso,
+      debe_cambiar_password: Boolean(user.debe_cambiar_password),
     };
   }
 }

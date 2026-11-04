@@ -1,0 +1,162 @@
+@startuml
+title Diagrama de paquetes - Consulta Laboral Bolivia
+
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+}
+
+package "Cliente web (src)" as Frontend {
+  package "Inicio de aplicacion" as Inicio {
+    [main.tsx] as Main
+    [routes] as Routes
+  }
+
+  package "Interfaz de usuario" as UI {
+    package "Autenticacion y perfil" as AuthUI {
+      [Login / Registro /\nRecuperacion / Perfil] as AuthPages
+      [AuthContext] as AuthContext
+    }
+
+    package "Funciones de usuario" as UserUI {
+      [Chat] as ChatPage
+      [Calculadora laboral] as CalculatorPage
+      [Generador de documentos] as DocumentPage
+      [Historial] as HistoryPage
+    }
+
+    package "Administracion" as AdminUI {
+      [Usuarios] as UsersPage
+      [Normativa] as NormativaPage
+      [Configuracion IA] as AIConfigPage
+    }
+
+    package "Componentes compartidos" as Components {
+      [Navegacion y proteccion\nNavbar / ProtectedRoute] as SharedComponents
+      [Componentes de admin] as AdminComponents
+    }
+  }
+
+  package "Utilidades y tipos" as FrontUtils {
+    [Formularios, validacion\ny exportacion de documentos] as Utils
+    [Tipos de autenticacion] as Types
+  }
+}
+
+package "API REST (server)" as Backend {
+  [index.ts\nExpress y rutas] as ApiEntry
+
+  package "Seguridad transversal" as Security {
+    [Guards JWT / roles] as Guards
+    [Auth y validacion\nde contrasena] as AuthModule
+    [Usuarios] as UsersModule
+    [Correo SMTP] as EmailModule
+  }
+
+  package "Controladores existentes" as Controllers {
+    [Chat] as ChatController
+    [Laboral] as LaborController
+    [Configuracion IA] as AIController
+    [Pipeline RAG] as RagController
+  }
+
+  package "Normativa y procesamiento" as LegalModules {
+    [Gestion de normativa\ny versiones] as NormativaModule
+    [Procesamiento legal] as ProcessingModule
+    [Supabase Storage] as StorageModule
+  }
+
+  package "Servicios de dominio" as Services {
+    [Chat RAG] as RagService
+    [Calculo de beneficios] as BenefitsService
+    [Fragmentacion PDF] as ChunkService
+    [Embeddings] as EmbeddingService
+    [Ingestion PDF] as PdfService
+  }
+
+  package "Infraestructura backend" as Infrastructure {
+    [Configuracion] as Config
+    [Acceso PostgreSQL\nPools y consultas] as Database
+    [Scripts y worker legal\n(proceso separado)] as Worker
+  }
+}
+
+package "Servicios externos" as External {
+  [OpenAI API] as OpenAI
+  [Supabase Storage] as Supabase
+  [Servidor SMTP] as SMTP
+}
+
+package "Persistencia" as Persistence {
+  [db_sistema\nPostgreSQL] as SystemDB
+  [db_vectorial\nPostgreSQL + pgvector] as VectorDB
+}
+
+Main ..> Routes
+Routes ..> AuthPages
+Routes ..> UserUI
+Routes ..> AdminUI
+AuthPages ..> AuthContext
+UserUI ..> AuthContext
+AdminUI ..> AuthContext
+UI ..> FrontUtils
+AuthContext ..> Types
+
+UserUI ..> ApiEntry : HTTP /api
+AuthPages ..> ApiEntry : HTTP /api
+AdminUI ..> ApiEntry : HTTP /api
+
+ApiEntry ..> Guards
+ApiEntry ..> AuthModule
+ApiEntry ..> UsersModule
+ApiEntry ..> Controllers
+ApiEntry ..> LegalModules
+Guards ..> AuthModule
+
+AuthModule ..> Database
+AuthModule ..> Config
+AuthModule ..> EmailModule
+UsersModule ..> Database
+UsersModule ..> Config
+EmailModule ..> Config
+
+ChatController ..> RagService
+ChatController ..> Database
+LaborController ..> BenefitsService
+LaborController ..> Database
+AIController ..> Database
+AIController ..> Config
+RagController ..> Services
+
+NormativaModule ..> Database
+NormativaModule ..> StorageModule
+ProcessingModule ..> ChunkService
+ProcessingModule ..> EmbeddingService
+ChunkService ..> StorageModule
+EmbeddingService ..> OpenAI
+PdfService ..> ChunkService
+RagService ..> Database
+RagService ..> OpenAI
+RagService ..> Config
+
+Worker ..> ProcessingModule
+Worker ..> Config
+Database ..> SystemDB
+Database ..> VectorDB
+StorageModule ..> Supabase
+EmailModule ..> SMTP
+
+note bottom of Persistence
+  La aplicacion conserva dos conexiones PostgreSQL independientes.
+  Las referencias entre fragmentos vectoriales y respuestas son logicas,
+  no claves foraneas entre bases distintas.
+end note
+
+note bottom of Worker
+  El worker es un script Node independiente, no un submodulo HTTP.
+  Se ejecuta por separado con npm run worker:legal.
+end note
+@enduml

@@ -59,11 +59,27 @@ Prueba que se rechacen un texto vacio y uno formado solo por espacios. Ejecuta l
 
 ### `ai-config-valid-parameters.test.ts`
 
-Prueba temperatura y `max_tokens` dentro del rango permitido. Usa `(0.2, 500)`, `(0, 256)` y `(1, 2048)`, ejecuta `validateModelParameters` y espera tres resultados verdaderos. Existe para cubrir valores normales y los dos limites aceptados. No prueba `NaN`, infinito ni objetos.
+Prueba temperatura de 0 a 2 y el límite de salida de hasta 128000 tokens de GPT-6 Luna; comprueba también que el límite para `gpt-4o-mini` sea 16384.
 
 ### `ai-config-invalid-parameters.test.ts`
 
-Prueba temperatura mayor que 1, tokens menores que 256 y tokens mayores que 2048. Ejecuta la validacion con `(1.1, 500)`, `(0.5, 255)` y `(0.5, 2049)` y espera `false`. Existe para impedir configuraciones que la aplicacion no admite. No prueba todos los tipos incorrectos.
+Prueba que se rechacen temperatura sobre 2, tokens fuera de rango, tokens fraccionarios, valores vacíos y tipos no numéricos.
+
+### `ai-config-k-chunks.test.ts`
+
+Prueba que la cantidad de fragmentos recuperados sea un entero entre 1 y 10.
+
+### `rag-system-message.test.ts`
+
+Prueba que las instrucciones configuradas se envíen como `developer` para GPT-6, que se traten las fuentes como datos no confiables y que la consulta permanezca en un mensaje `user` separado.
+
+### `ai-config-relevance.test.ts`
+
+Prueba el intervalo permitido del umbral de relevancia semántica.
+
+### `chat-query-validation.test.ts`
+
+Prueba la limpieza de controles, normalización de espacios, validación de consultas, del UUID idempotente y del límite de solicitudes por usuario.
 
 ## Calculo de beneficios
 ### `benefits-valid-input.test.ts`
@@ -174,11 +190,11 @@ Ejecuta la misma deteccion y comprueba longitud y tipo array. Existe como eviden
 
 ### `process-pending.test.ts`
 
-Ejecuta `processPendingLegalDocuments` y comprueba que `processed` y `errors` sean arrays. Existe para separar resultados correctos de errores de procesamiento.
+Comprueba que el límite de intentos y el plazo para recuperar trabajos interrumpidos estén configurados. Evita procesar documentos reales o llamar a la API de embeddings durante una prueba unitaria.
 
 ### `processing-result.test.ts`
 
-Ejecuta el procesamiento, exige exactamente las claves `processed` y `errors` y comprueba que sus elementos sean objetos. Es mas estricta sobre la forma del resultado, pero ejecuta la misma transaccion que `process-pending.test.ts`.
+Comprueba que un PDF sin texto extraíble produzca el mensaje funcional de error de RF08 sin ejecutar el trabajador ni acceder a servicios externos.
 
 ### `processing-error-message.test.ts`
 

@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import type { ReactNode } from 'react';
 
@@ -11,7 +11,8 @@ interface ProtectedRouteProps {
  * Si el usuario no está autenticado, redirige a /login
  */
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -26,6 +27,14 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (user?.debe_cambiar_password && location.pathname !== '/change-password-required') {
+    return <Navigate to="/change-password-required" replace />;
+  }
+
+  if (!user?.debe_cambiar_password && location.pathname === '/change-password-required') {
+    return <Navigate to={user?.rol === 'ADMINISTRADOR' ? '/admin/normativa' : '/chat'} replace />;
   }
 
   return <>{children}</>;
@@ -51,6 +60,10 @@ export function AdminRoute({ children }: ProtectedRouteProps) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (user?.debe_cambiar_password) {
+    return <Navigate to="/change-password-required" replace />;
   }
 
   if (user?.rol !== 'ADMINISTRADOR') {

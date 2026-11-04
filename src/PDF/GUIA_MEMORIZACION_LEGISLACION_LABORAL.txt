@@ -1,0 +1,312 @@
+================================================================================
+GUIA MAESTRA DE LEGISLACION LABORAL BOLIVIANA
+(Para lectura rapida, memorizacion y respuestas en examenes/entrevistas)
+================================================================================
+
+INDICADOR DE VERSIONES:
+[2 VERSIONES] = Hubo una norma antigua que fue modificada, abrogada o modernizada por una nueva.
+[SOLO 1 VERSION] = Es una norma unica vigente (no tiene un reemplazo directo, sigue rigiendo su version oficial).
+
+--------------------------------------------------------------------------------
+I. LEYES CENTRALES (ESTRUCTURA Y BASE DEL ESTADO)
+--------------------------------------------------------------------------------
+
+1. CONSTITUCION POLITICA DEL ESTADO (Arts. 46 al 55)
+- Estado de version: [2 VERSIONES]
+  * Antigua: CPE de 1967 (reformas de 1994 y 2004). Tenia proteccion basica.
+  * Nueva / Vigente: CPE de 2009 (Estado Plurinacional).
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-CPE-2009.html
+- De que trata / Que hace: Es la norma suprema de Bolivia. Todo contrato o ley inferior que vaya en su contra es nulo de pleno derecho.
+- Que protege: La estabilidad laboral, el derecho a un salario justo y equitativo, el fuero sindical y la no discriminacion laboral.
+- Que dice:
+  * Prohibe terminantemente el despido injustificado (Art. 49.III).
+  * Los derechos y beneficios laborales son IRRENUNCIABLES (no puedes aceptar menos de la ley ni firmando) e IMPRESCRIPTIBLES (no caducan con el tiempo; Art. 48.IV).
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "La CPE 2009 en sus arts. 46 al 55 es la norma maxima: prohibe el despido injustificado y consagra la irrenunciabilidad e imprescriptibilidad de todos los derechos laborales."
+
+---
+
+2. LEY GENERAL DEL TRABAJO (LGT - de 8 de diciembre de 1942)
+- Estado de version: [2 VERSIONES] (Version base historica con reformas sustanciales en PDFs locales)
+  * Antigua original: Ley de 1942 (permitia el libre despido con preaviso segun el art. 12, y exigia 5 anos de trabajo continuo para tener derecho a indemnizacion por renuncia).
+  * Modificada / Actualizada: Texto de 1942 reformado por decretos posteriores (se elimino el despido libre, el preaviso fue expulsado del ordenamiento y la indemnizacion corre desde los 90 dias).
+  * Nota local: En tu carpeta tienes 3 archivos de esta ley (02_Ley_General_del_Trabajo.pdf, ley_general_del_trabajo_bolivia.pdf y ley_general_del_trabajo_bolivia_uajms.pdf).
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-L-19421208.html
+- De que trata / Que hace: Es el codigo fundamental que regula las relaciones entre empleadores y trabajadores asalariados en Bolivia.
+- Que protege: Los limites de la explotacion laboral, descansos minimos, pagos legales e indemnizaciones por despido o retiro.
+- Que dice:
+  * Jornada maxima: 8 horas al dia y 48 horas a la semana (mujeres: 40 horas).
+  * Periodo de prueba maximo: 3 meses (90 dias). Pasado ese tiempo, el trabajador goza de todos los beneficios y estabilidad.
+  * Obligacion de pago de desahucio (3 sueldos si hay despido intempestivo) e indemnizacion (1 sueldo por cada ano de trabajo).
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "La LGT de 1942 es el pilar legal: fija la jornada de 8 horas diarias, 3 meses de prueba, descansos obligatorios, indemnizacion por ano de servicio y pago de horas extras al 100%."
+
+---
+
+3. LEY N 1610 (2024) - DERECHOS LABORALES ADQUIRIDOS
+- Estado de version: [2 VERSIONES]
+  * Antigua: Decreto Supremo N 4668 (emitido en febrero de 2022). Era solo un decreto presidencial.
+  * Nueva: Ley N 1610 (2024), que elevo a rango de Ley formal el DS 4668 dandole maximo blindaje legal.
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-L-N1610.html
+- De que trata / Que hace: Blinda legalmente los derechos adquiridos de los trabajadores para evitar que las empresas disminuyan salarios o beneficios preexistentes.
+- Que protege: La inalterabilidad a la baja de las condiciones de trabajo, bonos conquistados, conquistas sindicales y convenios colectivos.
+- Que dice: Ningun empleador, amparandose en crisis economica o reorganizaciones, puede recortar unilateralmente sueldos, bonos o derechos que ya venia pagando habitualmente.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "La Ley 1610 de 2024 elevo el DS 4668 a rango de ley para blindar los derechos adquiridos: ningun empleador puede rebajar salarios ni quitar beneficios que ya fueron concedidos."
+
+---
+
+4. CODIGO DE SEGURIDAD SOCIAL (Ley de 14 de diciembre de 1956 y reformas)
+- Estado de version: [SOLO 1 VERSION VIGENTE] (Texto original de 1956 con reformas y reglamentos parciales)
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-L-19561214.html
+- De que trata / Que hace: Regula la proteccion de la salud del trabajador y su familia ante contingencias de la vida.
+- Que protege: La atencion medica, maternidad, bajas por enfermedad comun y accidentes de trabajo (Seguro a Corto Plazo a traves de Cajas de Salud).
+- Que dice: El empleador tiene la obligacion ineludible de afiliar al trabajador a una Caja de Salud (CNS, Cordes, Petrolera, etc.) y aportar el 10% patronal de su salario sin descontarle nada al trabajador.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El Codigo de Seguridad Social obliga al patronal a aportar el 10% para la Caja de Salud, cubriendo atencion medica gratuita, subsidios, bajas y maternidad."
+
+---
+
+5. LEY GENERAL DE HIGIENE, SEGURIDAD OCUPACIONAL Y BIENESTAR (Decreto Ley N 16998 de 1979)
+- Estado de version: [SOLO 1 VERSION VIGENTE]
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DL-16998.html
+- De que trata / Que hace: Establece las normas tecnicas de prevencion de accidentes y enfermedades profesionales en todos los centros de trabajo.
+- Que protege: La integridad fisica, ergonomica y la vida de los trabajadores en fabricas, obras y oficinas.
+- Que dice: Obliga al empleador a entregar Equipos de Proteccion Personal (EPP: cascos, botas, lentes, arneses), mantener iluminacion, extintores, senaletica y comites mixtos de seguridad.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DL 16998 protege la vida del trabajador obligando a la empresa a brindar condiciones seguras, EPP gratuito, extintores, ventilacion y prevencion de riesgos laborales."
+
+---
+
+6. LEY N 065 (LEY DE PENSIONES DE 2010)
+- Estado de version: [2 VERSIONES]
+  * Antigua: Ley N 1732 de 1996 (sistema de administracion privada con las AFPs Futuro y Previsión).
+  * Nueva: Ley N 065 de 2010 (creo la Gestora Publica de la Seguridad Social y el Fondo Solidario de Jubilacion).
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-L-N065.html
+- De que trata / Que hace: Regula el seguro a largo plazo (jubilacion, vejez, pension por invalidez y muerte por riesgo laboral).
+- Que protege: El sustento economico digno del trabajador cuando llega a la vejez o sufre un accidente invalidante.
+- Que dice: Se descuenta el aporte obligatorio del trabajador para su fondo individual y solidario, administrado unicamente por la Gestora Publica.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "La Ley 065 reemplazo a las AFPs por la Gestora Publica e introdujo el Fondo Solidario para mejorar la pension de jubilacion de los trabajadores de menores ingresos."
+
+---
+
+7. CODIGO DEL NINO, NINA Y ADOLESCENTE (Ley N 548 de 2014)
+- Estado de version: [2 VERSIONES]
+  * Antigua: Ley N 2026 de 1999 (antiguo Codigo del Menor).
+  * Nueva: Ley N 548 de 2014 (incorporo convenios internacionales de la OIT sobre trabajo infantil).
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-L-N548.html
+- De que trata / Que hace: Regula de forma excepcional y protectora las condiciones de los adolescentes trabajadores.
+- Que protege: El desarrollo fisico, escolar y moral de menores de 18 anos.
+- Que dice: La edad minima general de trabajo es 14 anos (excepcionalmente 10 a 12 anos por cuenta propia bajo autorizacion de la Defensoria). Prohibe jornadas nocturnas, tareas peligrosas o insalubres y exige no perjudicar sus estudios.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "La Ley 548 fija 14 anos como edad minima para trabajar, prohibe trabajos nocturnos o peligrosos para menores y prioriza su derecho a la educacion."
+
+--------------------------------------------------------------------------------
+II. DECRETOS SUPREMOS CLAVE (REGLAS OPERATIVAS DEL DIA A DIA)
+--------------------------------------------------------------------------------
+
+8. DECRETO SUPREMO N 224 (Reglamento General de la LGT - 1943)
+- Estado de version: [SOLO 1 VERSION VIGENTE - con articulos reformados]
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-224.html
+- De que trata / Que hace: Es la reglamentacion operativa articulo por articulo de la Ley General del Trabajo.
+- Que protege: Detalla el procedimiento para calcular finiquitos, el pago de primas de utilidades (25% de la ganancia neta anual), feriados y descansos.
+- Que dice: Explica paso a paso como se debe aplicar la ley laboral en contratos, descansos, despidos justificados (Art. 9) y vacaciones.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 224 es el manual operativo de la LGT: ensena como liquidar finiquitos, como pagar primas anuales por utilidades y como aplicar los descansos laborales."
+
+---
+
+9. DECRETO SUPREMO N 28699 (Estabilidad Laboral y Prohibicion de Despido Libre - 2006)
+- Estado de version: [2 VERSIONES]
+  * Antigua: Articulo 55 del D.S. 21060 de 1985 (permitia la libre contratacion y el libre despido sin justificar causa).
+  * Nueva: D.S. 28699 de 1 de mayo de 2006 (derogo el art. 55 y restauro la estabilidad laboral plena).
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-28699.html
+- De que trata / Que hace: Garantiza la estabilidad laboral indefinida y el derecho a optar entre el pago de beneficios sociales o la reincorporacion laboral.
+- Que protege: Al trabajador contra despidos arbitrarios o sin causa legal debidamente comprobada.
+- Que dice:
+  * Si te despiden sin una causa del Art. 16 de la LGT o Art. 9 del DS 224, puedes denunciar ante la Jefatura Departamental de Trabajo y exigir Reincorporacion Inmediata + Pago de Salarios Caidos devengados.
+  * Opcionalmente, si no deseas volver, puedes cobrar tu Finiquito completo (indemnizacion + desahucio de 3 sueldos) en plazo maximo de 15 dias calendario.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 28699 derogo la libre contratacion del 21060: ante despido injustificado te da el derecho de exigir tu reincorporacion con sueldos devengados o cobrar tu finiquito con desahucio."
+
+---
+
+10. DECRETO SUPREMO N 012 (Inamovilidad Laboral por Maternidad y Paternidad - 2009)
+- Estado de version: [SOLO 1 VERSION VIGENTE] (Complementado administrativamente por DS 0496 de 2010)
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-12.html
+- De que trata / Que hace: Prohibe despedir o modificar las condiciones de trabajo de progenitores.
+- Que protege: La salud, nutricion y bienestar del recien nacido y la estabilidad de la madre y el padre.
+- Que dice: La madre y el padre progenitor gozan de inamovilidad laboral desde el inicio del embarazo de la mujer hasta que el hijo cumple 1 ano de edad. No pueden ser despedidos ni rebajados de puesto o sueldo.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 012 otorga inamovilidad laboral a la madre y al padre desde la concepcion hasta que el hijo cumple 1 ano de vida: despido absolutamente prohibido."
+
+---
+
+11. DECRETO SUPREMO N 4218 (Teletrabajo en Bolivia - 2020)
+- Estado de version: [SOLO 1 VERSION VIGENTE]
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-N4218.html
+- De que trata / Que hace: Regula el trabajo a distancia utilizando tecnologias de la informacion y comunicacion (TIC).
+- Que protege: Mantiene intactos todos los derechos laborales, descanso y remuneracion de quien trabaja desde su hogar.
+- Que dice: El teletrabajo es voluntario y reversible, no reduce sueldos, respeta la jornada maxima legal y contempla el derecho a la desconexion digital.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 4218 regula el teletrabajo: mantiene idénticos derechos y sueldos que en oficina, y garantiza el derecho a la desconexion digital fuera del horario laboral."
+
+---
+
+12. DECRETO SUPREMO N 3462 (Licencias Especiales con Goce de Haberes por Hijos con Enfermedad Grave - 2018)
+- Estado de version: [SOLO 1 VERSION VIGENTE]
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-N3462.html
+- De que trata / Que hace: Otorga permiso pagado especial para atender a hijos menores enfermos.
+- Que protege: El derecho de los ninos y adolescentes a ser acompanados por sus progenitores en situaciones criticas de salud.
+- Que dice: Los padres o tutores trabajadores tienen derecho a licencia especial con goce del 100% de haberes cuando su hijo menor de edad sufra una enfermedad grave, terminal, accidente severo o discapacidad.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 3462 otorga permiso laboral pagado al 100% para padres o tutores cuyos hijos menores enfrenten enfermedades graves, accidentes criticos o discapacidad."
+
+---
+
+13. DECRETOS DE INCREMENTO SALARIAL (Normas de Emision Anual - Ej: DS 5516 / DS 4928)
+- Estado de version: [2 VERSIONES - Regimen dinamico anual]
+  * Antigua: Decretos de anos anteriores (que fijaban el salario de cada gestion pasada).
+  * Nueva / Vigente: Decreto Supremo del 1 de mayo de cada ano en curso.
+- Link oficial de consulta (Ministerio de Trabajo): https://mintrabajo.gob.bo/?page_id=231
+- De que trata / Que hace: Fija obligatoriamente el Salario Minimo Nacional (SMN) y el porcentaje base de incremento salarial para el sector privado.
+- Que protege: El poder adquisitivo de los trabajadores frente a la inflacion.
+- Que dice: Todo aumento es con caracter retroactivo al 1 de enero de la gestion y sirve como base obligatoria para calcular subsidios familiares y bono de antiguedad.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "Se promulga cada 1 de mayo: fija el nuevo Salario Minimo Nacional y el incremento obligatorio para el sector privado con caracter retroactivo al 1 de enero."
+
+---
+
+14. DECRETO SUPREMO DE LICENCIAS ESPECIALES (DS 1455 / DS 4708)
+- Estado de version: [2 VERSIONES]
+  * Antigua: Permisos genericos de la LGT o licencias no remuneradas.
+  * Nueva: DS 1455 (2013) y DS 4708 (2022).
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-N1455.html
+- De que trata / Que hace: Otorga permisos pagados con goce de haberes para situaciones personales y medicas puntuales.
+- Que protege: La salud preventiva y los lazos familiares de los trabajadores.
+- Que dice:
+  * 1 dia habil al ano pagado para mujeres para examen de Papanicolaou y Mamografia.
+  * 1 dia habil al ano pagado para varones mayores de 40 anos para examen de prostata.
+  * Permiso especial pagado por duelo familiar (fallecimiento de conyuge, padres o hijos) y matrimonio.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "Concede dias libres pagados al ano para chequeos preventivos de cancer (PAP, mamografia, prostata) y permisos obligatorios por matrimonio o duelo."
+
+---
+
+15. DECRETO SUPREMO SOBRE VACACIONES FRACCIONADAS (D.S. N 4709 de 2022)
+- Estado de version: [2 VERSIONES]
+  * Antigua: Articulo 33 del D.S. 224 (de 1943). Prohibia fraccionar las vacaciones (obligaba a tomarlas de corrido en un solo bloque) y limitaba la acumulacion a 2 anos.
+  * Nueva: D.S. 4709 (de 20 de abril de 2022). Modifico el art. 33 del DS 224.
+  * Nota local: Se encuentra en tu carpeta como "09_DS_4709_Vacaciones.pdf".
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-N4709.html
+- De que trata / Que hace: Moderniza la forma en que el trabajador puede disfrutar su descanso anual remunerado.
+- Que protege: La flexibilidad del trabajador para usar sus dias de descanso cuando realmente los necesita.
+- Que dice: A solicitud expresa del trabajador, la vacacion anual se puede fraccionar en dias individuales segun su conveniencia y acumularse sin perder ningun dia de descanso ganado.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 4709 de 2022 cambio la regla antigua: ahora el trabajador puede pedir fraccionar sus vacaciones en dias y acumularlas, eliminando la obligacion de tomarlas de corrido."
+
+---
+
+16. DECRETO SUPREMO N 213 (No Discriminacion Laboral)
+- Estado de version: [SOLO 1 VERSION VIGENTE]
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-N213.html
+- De que trata / Que hace: Sanciona cualquier acto de exclusion o trato diferenciado en convocatorias y contrataciones.
+- Que protege: La igualdad de oportunidades en el acceso al empleo sin distincion de genero, edad, estado civil, orientacion u origen.
+- Que dice: Prohibe exigir requisitos discriminatorios como fotos obligatorias, no estar embarazada o certificados arbitrarios para postular a un puesto de trabajo.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 213 prohibe y sanciona cualquier tipo de discriminacion o exigencia injusta en los procesos de reclutamiento y contratacion laboral."
+
+---
+
+17. DECRETOS ADICIONALES PRESENTES EN TU CARPETA LOCAL DE PDFs
+* DECRETO LEY N 16187 (1979 - Contratos a Plazo Fijo) - [SOLO 1 VERSION VIGENTE]:
+  Prohibe firmar mas de 2 contratos a plazo fijo sucesivos; al tercer contrato se convierte automaticamente en contrato indefinido. Link: https://www.lexivox.org/norms/BO-DL-16187.html
+* DECRETO SUPREMO N 110 (2009 - Indemnizacion por Retiro Voluntario) - [2 VERSIONES]:
+  Antigua: LGT exigia 5 anos para no perder desahucio al renunciar. Nueva (DS 110): Si renuncias voluntariamente a partir de los 90 dias trabajados, recibes el 100% de tu indemnizacion. Link: https://www.lexivox.org/norms/BO-DS-N110.html
+* DECRETO SUPREMO N 522 (2010 - Pago Obligatorio de Quinquenio) - [2 VERSIONES]:
+  Antigua: Quinquenio era optativo o solo al retirarse. Nueva (DS 522): El pago del quinquenio consolidado es obligatorio a simple solicitud del trabajador en maximo 30 dias, sin interrumpir la antiguedad laboral. Link: https://www.lexivox.org/norms/BO-DS-N522.html
+* LEY DE 18 DE DICIEMBRE DE 1944 (Ley del Aguinaldo de Navidad) - [SOLO 1 VERSION VIGENTE]:
+  Establece el pago obligatorio de un sueldo anual complementario antes de Navidad, inembargable y sin descuentos de ley. Link: https://www.lexivox.org/norms/BO-L-19441218.html
+
+--------------------------------------------------------------------------------
+PARTE I: AUTOS SUPREMOS Y SENTENCIAS CONSTITUCIONALES (VIA JUDICIAL)
+--------------------------------------------------------------------------------
+
+1. CALCULO EXACTO DE LOS DOMINICALES (DS 29010 y Auto Supremo N 0108/2026)
+- Estado de version: [SOLO 1 VERSION VIGENTE]
+- Link oficial de consulta: https://www.lexivox.org/norms/BO-DS-29010.html
+- De que trata / Que hace: Define con exactitud matematica como se debe pagar el salario dominical a los obreros del sector productivo.
+- Que protege: El pago real del descanso dominical sin que las empresas lo camuflen dentro del salario basico.
+- Que dice:
+  * Formula del D.S. 29010: (Haber Basico Mensual / Dias habiles del mes) x Domingos del mes.
+  * El Auto Supremo N 0108/2026 del Tribunal Supremo ratifico que este monto debe pagarse de forma separada y transparente en la boleta de pago.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El DS 29010 y el Auto Supremo 0108/2026 obligan a calcular el dominical con su formula matematica separada y prohiben que la empresa lo esconda dentro del sueldo basico."
+
+---
+
+2. ACOSO LABORAL COMO DESPIDO INDIRECTO (SCP 1025/2013-L y SCP 1059/2016-S3)
+- Estado de version: [SOLO 1 VERSION VIGENTE] (Linea jurisprudencial constitucional vinculante)
+- Link oficial de consulta: https://jurisprudencia.tcpbolivia.bo
+- De que trata / Que hace: Sanciona el abuso del 'ius variandi' (cuando el jefe cambia arbitrariamente tus condiciones para que renuncies).
+- Que protege: La dignidad del trabajador frente al hostigamiento laboral y represalias patronales.
+- Que dice: Si la empresa te baja el sueldo, te traslada a otra ciudad sin tu acuerdo, te degrada de puesto o te somete a hostigamiento sistematico, la ley lo considera un DESPIDO INDIRECTO. Puedes darte por despedido y cobrar el 100% de beneficios con desahucio, o exigir tu reincorporacion inmediata.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "Las sentencias SCP 1025/2013-L y 1059/2016-S3 determinan que modificar unilateralmente puesto, sueldo o acosar al trabajador equivale a despido indirecto y permite exigir reincorporacion."
+
+---
+
+3. COBRO FORZOSO DE BENEFICIOS SOCIALES Y QUIEBRA (Auto Supremo 40/2025 y SCP 1088/2015-S1)
+- Estado de version: [SOLO 1 VERSION VIGENTE]
+- Link oficial de consulta: https://jurisprudencia.tcpbolivia.bo
+- De que trata / Que hace: Impide maniobras fraudulentas del empleador para evitar el pago de finiquitos y sueldos.
+- Que protege: El patrimonio salarial del trabajador aun ante crisis empresarial o quiebras fingidas.
+- Que dice:
+  * El Auto Supremo 40/2025 ratifica que la firma de un finiquito no perdona deudas si la empresa pago menos de lo legal (irrenunciabilidad absoluta).
+  * La SCP 1088/2015-S1 prohibe que las empresas invoquen 'fuerza mayor' o 'quiebra' de forma unilateral para despedir a todos sin pagar beneficios sociales.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El Auto Supremo 40/2025 y SCP 1088/2015 ratifican que los beneficios sociales son sagrados: una quiebra no anula el pago y firmar finiquito no perdona deudas patronales ocultas."
+
+--------------------------------------------------------------------------------
+PARTE II: RESOLUCIONES E INSTRUCTIVOS MINISTERIALES (VIA ADMINISTRATIVA)
+--------------------------------------------------------------------------------
+
+1. INSTRUCTIVO DEL AGUINALDO DE NAVIDAD (Ej: INSTRUCTIVO DGTHSO N 0119/2025)
+- Estado de version: [2 VERSIONES - Emision anual obligatoria]
+  * Antigua: Instructivo de la gestion pasada.
+  * Nueva / Vigente: Instructivo emitido en diciembre de cada ano por la Direccion General de Trabajo.
+- Link oficial de consulta: https://mintrabajo.gob.bo
+- De que trata / Que hace: Fija las fechas limites de pago y las sanciones por no pagar el aguinaldo de fin de ano.
+- Que protege: El derecho de los trabajadores a recibir oportunamente su decimo tercer sueldo.
+- Que dice:
+  * Plazo maximo sector privado: 20 de diciembre.
+  * Sancion por retraso: Pago del DOBLE del aguinaldo de forma obligatoria.
+  * Requisito: Haber trabajado minimo 3 meses (empleados) o 1 mes (obreros) en el ano para recibir el duodecimo proporcional.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "El aguinaldo se paga hasta el 20 de diciembre; si no pagan a tiempo, la sancion es el PAGO DOBLE inmediato y se exige 3 meses de trabajo continuo (o 1 mes en obreros)."
+
+---
+
+2. RESOLUCION MINISTERIAL N 088/2026 (Regimen Salarial y Bono de Antiguedad)
+- Estado de version: [2 VERSIONES - Emision anual complementaria al Decreto de Salario]
+- Link oficial de consulta: https://mintrabajo.gob.bo
+- De que trata / Que hace: Reglamenta la aplicacion practica del Salario Minimo Nacional y la base de calculo del Bono de Antiguedad.
+- Que protege: La aplicacion uniforme del escalafon salarial por anos de servicio.
+- Que dice: Establece que el Bono de Antiguedad se calcula multiplicando el porcentaje de los anos de servicio por la base de TRES Salarios Minimos Nacionales (SMN x 3).
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "La RM 088/2026 instruye como aplicar el salario minimo e indica que el Bono de Antiguedad se calcula obligatoriamente sobre la base de 3 Salarios Minimos Nacionales."
+
+---
+
+3. RESOLUCION MINISTERIAL N 431/2021 (Tolerancias, Asuetos y Feriados)
+- Estado de version: [SOLO 1 VERSION VIGENTE]
+- Link oficial de consulta: https://mintrabajo.gob.bo
+- De que trata / Que hace: Es la base reglamentaria permanente que usa el Ministerio de Trabajo para regular horarios especiales.
+- Que protege: La salud, descanso y conciliacion familiar de los trabajadores.
+- Que dice: Faculta al Ministerio de Trabajo a emitir comunicados obligatorios para horarios continuos, horarios de invierno escolar/laboral, tolerancias del dia del padre/madre y feriados oficiales con goce del 100% de haberes.
+- CLAVE PARA MEMORIZAR Y RESPONDER:
+  "La RM 431/2021 es la base legal que permite al Ministerio de Trabajo disponer horarios de invierno, tolerancias familiares y asuetos de feriados con goce total de sueldo."
+================================================================================
+FIN DEL COMPENDIO
+================================================================================

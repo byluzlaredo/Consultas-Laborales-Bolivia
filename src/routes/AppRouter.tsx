@@ -16,6 +16,7 @@ import { RegisterPage } from '../pages/RegisterPage';
 import ResetPasswordPage from '../pages/ResetPasswordPage';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import ProfilePage from '../pages/ProfilePage';
+import ChangeTemporaryPasswordPage from '../pages/ChangeTemporaryPasswordPage';
 import { ProtectedRoute, AdminRoute } from '../components/ProtectedRoute';
 
 function HomePage(): JSX.Element {
@@ -86,6 +87,14 @@ export function AppRouter(): JSX.Element {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route
+        path="/change-password-required"
+        element={
+          <ProtectedRoute>
+            <ChangeTemporaryPasswordPage />
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         path="/profile"

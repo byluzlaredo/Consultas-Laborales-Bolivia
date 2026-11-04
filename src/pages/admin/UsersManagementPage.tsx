@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { getPasswordRequirementsMessage } from '../../utils/passwordValidation';
 
 interface User {
   id_usuario: number;
@@ -10,14 +9,13 @@ interface User {
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
+  debe_cambiar_password: boolean;
 }
 
 interface AdminFormData {
   nombre: string;
   apellido: string;
   correo: string;
-  password: string;
-  passwordConfirm: string;
 }
 
 type UserCategory = 'ADMINISTRADOR' | 'USUARIO';
@@ -26,14 +24,13 @@ const emptyAdminForm: AdminFormData = {
   nombre: '',
   apellido: '',
   correo: '',
-  password: '',
-  passwordConfirm: '',
 };
 
 export default function UsersManagementPage(): JSX.Element {
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -81,17 +78,6 @@ export default function UsersManagementPage(): JSX.Element {
     setError('');
     setSuccess('');
 
-    if (adminForm.password !== adminForm.passwordConfirm) {
-      setError('Las contraseñas no coinciden');
-      return;
-    }
-
-    const passwordError = getPasswordRequirementsMessage(adminForm.password);
-    if (passwordError) {
-      setError(passwordError);
-      return;
-    }
-
     setIsCreating(true);
     try {
       const token = localStorage.getItem('clb_token');
@@ -105,8 +91,6 @@ export default function UsersManagementPage(): JSX.Element {
           nombre: adminForm.nombre,
           apellido: adminForm.apellido,
           correo: adminForm.correo,
-          password: adminForm.password,
-          passwordConfirm: adminForm.passwordConfirm,
         }),
       });
       const body = await response.json() as { message?: string; data?: User };
@@ -122,7 +106,7 @@ export default function UsersManagementPage(): JSX.Element {
       ]);
       setAdminForm(emptyAdminForm);
       setCategory('ADMINISTRADOR');
-      setSuccess('La cuenta administrativa se creó correctamente.');
+      setSuccess('Cuenta creada. Se envió una contraseña temporal al correo indicado; deberá cambiarla al iniciar sesión.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
@@ -157,6 +141,41 @@ export default function UsersManagementPage(): JSX.Element {
     }
   };
 
+  const handleReactivate = async (userId: number): Promise<void> => {
+    if (!window.confirm('¿Reactivar esta cuenta?')) return;
+
+    setError('');
+    setSuccess('');
+    setUpdatingUserId(userId);
+    try {
+      const token = localStorage.getItem('clb_token');
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ activo: true }),
+      });
+      const body = await response.json() as { message?: string };
+
+      if (!response.ok) {
+        throw new Error(body.message || 'Error al reactivar usuario');
+      }
+
+      setUsers((currentUsers) =>
+        currentUsers.map((user) =>
+          user.id_usuario === userId ? { ...user, activo: true } : user
+        )
+      );
+      setSuccess('La cuenta se reactivó correctamente.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error desconocido');
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8F9FA] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -168,7 +187,7 @@ export default function UsersManagementPage(): JSX.Element {
         <section className="mb-6 rounded-lg border border-slate-200 bg-white p-6 shadow-soft">
           <h2 className="text-xl font-semibold text-slate-900">Crear administrador</h2>
           <p className="mt-1 text-sm text-slate-600">
-            La cuenta se registrará con permisos administrativos.
+            La contraseña temporal se enviará por correo y deberá cambiarse en el primer ingreso.
           </p>
           <form onSubmit={handleCreateAdmin} className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-medium text-slate-700">
@@ -203,31 +222,6 @@ export default function UsersManagementPage(): JSX.Element {
                 onChange={(event) => setAdminForm({ ...adminForm, correo: event.target.value })}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                 autoComplete="email"
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Contraseña
-              <input
-                required
-                type="password"
-                value={adminForm.password}
-                onChange={(event) => setAdminForm({ ...adminForm, password: event.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-                autoComplete="new-password"
-              />
-              <span className="mt-1 block text-xs font-normal text-slate-500">
-                Mínimo 8 caracteres, una mayúscula, un número y un carácter especial.
-              </span>
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Confirmar contraseña
-              <input
-                required
-                type="password"
-                value={adminForm.passwordConfirm}
-                onChange={(event) => setAdminForm({ ...adminForm, passwordConfirm: event.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-                autoComplete="new-password"
               />
             </label>
             <div className="sm:col-span-2">
@@ -335,6 +329,16 @@ export default function UsersManagementPage(): JSX.Element {
                           className="text-xs font-medium text-red-600 transition hover:text-red-800"
                         >
                           Desactivar
+                        </button>
+                      )}
+                      {!user.activo && (
+                        <button
+                          type="button"
+                          disabled={updatingUserId === user.id_usuario}
+                          onClick={() => void handleReactivate(user.id_usuario)}
+                          className="text-xs font-medium text-green-700 transition hover:text-green-900 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {updatingUserId === user.id_usuario ? 'Guardando...' : 'Reactivar'}
                         </button>
                       )}
                     </td>

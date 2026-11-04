@@ -13,6 +13,9 @@ interface Citation {
   numero: string;
   articulo: string;
   relevance: number;
+  version?: string | null;
+  fuente?: string;
+  fecha?: string | null;
 }
 
 interface ChatResponse {
@@ -30,7 +33,7 @@ interface Message {
 const COMMUNICATION_ERROR = 'Error de comunicación con el servidor';
 
 interface ChatSummary { id: number; title: string; createdAt: string; updatedAt: string | null; messageCount: number; }
-interface ChatDetail { id: number; title: string; messages: Array<{ question: string; answer: string; createdAt: string }>; }
+interface ChatDetail { id: number; title: string; messages: Array<{ question: string; answer: string; citations?: Citation[]; createdAt: string }>; }
 
 export const cleanLatexMath = (text: string): string => {
   if (!text) return '';
@@ -82,6 +85,7 @@ export default function ChatPage(): JSX.Element {
   const [error, setError] = useState('');
   const [copiedMessage, setCopiedMessage] = useState<number | null>(null);
   const submitLock = useRef(false);
+  const pendingRequest = useRef<{ question: string; id: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
@@ -127,7 +131,7 @@ export default function ChatPage(): JSX.Element {
       setActiveChatId(detail.id);
       setMessages(detail.messages.flatMap((message) => [
         { role: 'user' as const, content: message.question },
-        { role: 'assistant' as const, content: message.answer },
+        { role: 'assistant' as const, content: message.answer, citations: message.citations },
       ]));
     } catch (historyError) {
       setError(historyError instanceof Error ? historyError.message : COMMUNICATION_ERROR);
@@ -152,6 +156,7 @@ export default function ChatPage(): JSX.Element {
   }, [token, searchParams]);
 
   const startNewChat = (): void => {
+    pendingRequest.current = null;
     setActiveChatId(null);
     setMessages([]);
     setQuestion('');
@@ -163,7 +168,10 @@ export default function ChatPage(): JSX.Element {
     if (submitLock.current || isLoading) return;
     submitLock.current = true;
     setError('');
-    const trimmedQuestion = question.trim();
+    const trimmedQuestion = question
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!trimmedQuestion) {
       setError('Ingrese una consulta válida para procesar');
       submitLock.current = false;
@@ -175,8 +183,11 @@ export default function ChatPage(): JSX.Element {
       return;
     }
 
+    const requestId = pendingRequest.current?.question === trimmedQuestion
+      ? pendingRequest.current.id
+      : crypto.randomUUID();
+    pendingRequest.current = { question: trimmedQuestion, id: requestId };
     setMessages((current) => [...current, { role: 'user', content: trimmedQuestion }]);
-    setQuestion('');
     setIsLoading(true);
 
     try {
@@ -186,7 +197,7 @@ export default function ChatPage(): JSX.Element {
           'Content-Type': 'application/json',
           ...authHeaders,
         },
-        body: JSON.stringify({ question: trimmedQuestion, chatId: activeChatId }),
+        body: JSON.stringify({ question: trimmedQuestion, chatId: activeChatId, requestId }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || COMMUNICATION_ERROR);
@@ -194,8 +205,25 @@ export default function ChatPage(): JSX.Element {
       if (!result.answer?.trim()) throw new Error(COMMUNICATION_ERROR);
       setActiveChatId(result.chatId);
       setMessages((current) => [...current, { role: 'assistant', content: result.answer, citations: result.citations }]);
-      setChats(await loadChats());
+      setQuestion('');
+      pendingRequest.current = null;
+      try {
+        setChats(await loadChats());
+      } catch {
+        setError('La respuesta se guardó, pero no se pudo actualizar la lista de conversaciones.');
+      }
     } catch (chatError) {
+      setMessages((current) => {
+        let lastUserIndex = -1;
+        for (let index = current.length - 1; index >= 0; index -= 1) {
+          if (current[index].role === 'user' && current[index].content === trimmedQuestion) {
+            lastUserIndex = index;
+            break;
+          }
+        }
+        return lastUserIndex < 0 ? current : current.filter((_message, index) => index !== lastUserIndex);
+      });
+      setQuestion(trimmedQuestion);
       setError(chatError instanceof Error ? chatError.message : COMMUNICATION_ERROR);
     } finally {
       setIsLoading(false);
@@ -274,7 +302,7 @@ export default function ChatPage(): JSX.Element {
                 <details open className="mt-4 border-t border-slate-300/70 pt-3">
                   <summary className="cursor-pointer text-sm font-semibold text-[#1F4E34]">Referencias legales ({message.citations.length})</summary>
                   <div className="mt-3 space-y-2 text-xs text-slate-600">
-                    {message.citations.filter((citation) => citation.normativa || citation.tipo || citation.numero || citation.articulo).map((citation, citationIndex) => <p key={`${citation.articulo}-${citationIndex}`}><strong>{citation.normativa}</strong> · {citation.tipo} {citation.numero} · {citation.articulo}</p>)}
+                    {message.citations.filter((citation) => citation.normativa || citation.tipo || citation.numero || citation.articulo).map((citation, citationIndex) => <p key={`${citation.articulo}-${citationIndex}`}><strong>{citation.normativa}</strong> · {citation.tipo} {citation.numero} · {citation.articulo}{citation.version ? ` · Versión ${citation.version}` : ''}{citation.fuente ? ` · Fuente: ${citation.fuente}` : ''}{citation.fecha ? ` · Fecha: ${citation.fecha}` : ''}</p>)}
                   </div>
                 </details>
               )}
@@ -286,7 +314,7 @@ export default function ChatPage(): JSX.Element {
 
         <form onSubmit={submit} className="border-t border-slate-200 p-5 sm:p-8">
           <label htmlFor="question" className="mb-2 block text-sm font-medium text-slate-700">Tu consulta de seguimiento</label>
-          <textarea id="question" maxLength={500} rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} className="input-field resize-none" placeholder="Ej. ¿Cuándo corresponde el pago de beneficios sociales?" />
+          <textarea id="question" maxLength={500} rows={3} value={question} disabled={isLoading} onChange={(e) => setQuestion(e.target.value)} className="input-field resize-none disabled:cursor-not-allowed disabled:opacity-70" placeholder="Ej. ¿Cuándo corresponde el pago de beneficios sociales?" />
           <div className="mt-2 flex items-center justify-between gap-4 text-xs text-slate-500"><span>{question.length}/500</span><button type="submit" disabled={isLoading} className="btn-primary px-5 py-3 disabled:opacity-50">{isLoading ? 'Procesando...' : 'Enviar consulta'}</button></div>
           {error && <div className="mt-4 rounded-xl border border-[#8B0000]/20 bg-[#8B0000]/5 px-4 py-3 text-sm text-[#8B0000]">{error}</div>}
         </form>

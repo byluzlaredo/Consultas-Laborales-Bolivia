@@ -47,6 +47,11 @@ export const config = {
     directory: process.env.PDF_DIRECTORY || 'src/PDF',
     storagePath: process.env.UPLOAD_STORAGE_PATH || 'uploads/',
   },
+  supabase: {
+    url: process.env.SUPABASE_URL?.replace(/\/+$/, '') || '',
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    storageBucket: process.env.SUPABASE_STORAGE_BUCKET || 'normativa-laboral-private',
+  },
   admin: {
     email: process.env.ADMIN_EMAIL || 'admin@consulta.bo',
     password: process.env.ADMIN_PASSWORD || (isProduction ? '' : devAdminPassword),

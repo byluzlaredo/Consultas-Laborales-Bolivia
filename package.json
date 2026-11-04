@@ -19,6 +19,8 @@
     "test:pipeline": "tsx --env-file=.env server/scripts/testPipeline.ts",
     "import:pdfs": "tsx --env-file=.env server/scripts/importAllPdfs.ts",
     "vectorize:pdfs": "tsx --env-file=.env server/scripts/vectorizeAllDocuments.ts",
+    "worker:legal": "tsx --env-file=.env server/scripts/legalProcessingWorker.ts",
+    "normativa:reconcile-storage": "tsx --env-file=.env server/scripts/reconcileNormativaStorage.ts",
     "preview": "vite preview",
     "start:server": "node --loader ts-node/esm server/index.ts"
   },

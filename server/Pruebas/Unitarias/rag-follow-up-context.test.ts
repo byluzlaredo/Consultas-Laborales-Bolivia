@@ -18,3 +18,13 @@ test('conserva el contexto de una consulta de seguimiento y sus datos', () => {
   assert.match(analysis.retrievalQuery, /1305|salarios|vacaciones|despido|antiguedad/i);
   assert.match(analysis.retrievalQuery, /trabajé 5 años/i);
 });
+
+test('mantiene una pregunta corta de seguimiento dentro del flujo RAG laboral', () => {
+  const analysis = analyzeQuery(
+    '¿y si eso no procede?',
+    'Usuario: me despidieron y no me pagaron indemnización.\nAsistente: explica el monto reclamado.'
+  );
+
+  assert.notEqual(analysis.intent, 'general');
+  assert.match(analysis.retrievalQuery, /indemnización/i);
+});

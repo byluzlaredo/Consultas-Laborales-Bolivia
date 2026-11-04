@@ -23,7 +23,11 @@ export default function LoginPage(): JSX.Element {
     }
 
     void login({ ...form, correo: form.correo.trim().toLowerCase() })
-      .then((account) => navigate(account.rol === 'ADMINISTRADOR' ? '/admin/normativa' : '/chat'))
+      .then((account) => navigate(
+        account.debe_cambiar_password
+          ? '/change-password-required'
+          : account.rol === 'ADMINISTRADOR' ? '/admin/normativa' : '/chat'
+      ))
       .catch((loginError: unknown) => setError(loginError instanceof Error ? loginError.message : 'Correo electrónico o contraseña incorrectos'));
   };
 

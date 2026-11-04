@@ -1,5 +1,9 @@
 import { Pool, type PoolClient } from 'pg';
-import { createOpenAIEmbeddings, OPENAI_EMBEDDING_MODEL } from './openAIEmbeddings.js';
+import {
+  createOpenAIEmbeddings,
+  OPENAI_EMBEDDING_DIMENSIONS,
+  OPENAI_EMBEDDING_MODEL,
+} from './openAIEmbeddings.js';
 
 const EMBEDDING_MODEL = OPENAI_EMBEDDING_MODEL;
 const MAX_RETRIES = 3;
@@ -87,12 +91,15 @@ const loadFragments = async (client: PoolClient, documentId: string): Promise<Fr
      JOIN articulo a ON a.id_articulo = f.id_articulo
      JOIN documento_legal d ON d.id_documento = a.id_documento
      JOIN normativa n ON n.id_normativa = d.id_normativa
-     WHERE d.id_documento = $1
+     WHERE d.id_documento = $1 AND d.es_version_actual = TRUE
      ORDER BY a.numero_articulo, f.numero_fragmento`,
     [documentId]
   );
 
   if (result.rowCount === 0) {
+    throw new Error('Fallo al indexar en la base de datos vectorial');
+  }
+  if (result.rows.some((fragment) => !fragment.texto_fragmento?.trim())) {
     throw new Error('Fallo al indexar en la base de datos vectorial');
   }
   return result.rows;
@@ -106,14 +113,24 @@ export const vectorizeLegalDocument = async (documentId: string): Promise<Embedd
     const fragments = await loadFragments(client, documentId);
     normativeId = fragments[0].id_normativa;
     const dimension = await getVectorDimension(client);
+    if (dimension !== OPENAI_EMBEDDING_DIMENSIONS) {
+      throw new Error('Fallo al indexar en la base de datos vectorial');
+    }
     const vectors: Array<{ id: string; values: number[] }> = [];
 
     for (let offset = 0; offset < fragments.length; offset += BATCH_SIZE) {
       const batch = fragments.slice(offset, offset + BATCH_SIZE);
       const batchEmbeddings = await requestEmbeddings(batch.map((fragment) => fragment.texto_fragmento));
+      if (batchEmbeddings.length !== batch.length) {
+        throw new Error('Fallo al indexar en la base de datos vectorial');
+      }
       const batchVectors = batch.map((fragment, index) => {
         const values = batchEmbeddings[index];
-        if (values.length !== dimension) {
+        if (
+          !Array.isArray(values)
+          || values.length !== dimension
+          || values.some((value) => !Number.isFinite(value))
+        ) {
           throw new Error('Fallo al indexar en la base de datos vectorial');
         }
         return { id: fragment.id_fragmento, values };
@@ -142,8 +159,28 @@ export const vectorizeLegalDocument = async (documentId: string): Promise<Embedd
     }
 
     await client.query(
-      `UPDATE normativa SET estado = 'ACTIVO' WHERE id_normativa = $1`,
-      [normativeId]
+      `UPDATE fragmento_legal f
+       SET estado = 'PROCESADO'
+       FROM articulo a
+       WHERE f.id_articulo = a.id_articulo
+         AND a.id_documento = $1`,
+      [documentId]
+    );
+    await client.query(
+      `UPDATE normativa
+       SET estado_procesamiento = 'PROCESADO', error_procesamiento = NULL
+       WHERE id_normativa = $1
+         AND EXISTS (
+           SELECT 1 FROM documento_legal
+           WHERE id_documento = $2 AND es_version_actual = TRUE
+         )`,
+      [normativeId, documentId]
+    );
+    await client.query(
+      `UPDATE documento_legal
+       SET estado_procesamiento = 'PROCESADO', error_procesamiento = NULL
+       WHERE id_documento = $1`,
+      [documentId]
     );
     await client.query('COMMIT');
 
@@ -152,20 +189,39 @@ export const vectorizeLegalDocument = async (documentId: string): Promise<Embedd
       normativeId,
       fragments: vectors.length,
       model: EMBEDDING_MODEL,
-      estado: 'Procesado / Activo',
+      estado: 'PROCESADO',
     };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     if (normativeId) {
       await client
-        .query(`UPDATE normativa SET estado = 'Error de Vectorización' WHERE id_normativa = $1`, [normativeId])
+        .query(
+          `UPDATE normativa
+           SET estado_procesamiento = 'ERROR', error_procesamiento = $2
+           WHERE id_normativa = $1
+             AND EXISTS (
+               SELECT 1 FROM documento_legal
+               WHERE id_documento = $3 AND es_version_actual = TRUE
+             )`,
+          [normativeId, 'Fallo al indexar en la base de datos vectorial', documentId]
+        )
+        .catch(() => undefined);
+      await client
+        .query(
+          `UPDATE documento_legal
+           SET estado_procesamiento = 'ERROR', error_procesamiento = $2
+           WHERE id_documento = $1`,
+          [documentId, 'Fallo al indexar en la base de datos vectorial']
+        )
         .catch(() => undefined);
     }
     const message = error instanceof Error ? error.message : String(error ?? '');
     const formatted = /vectorial|database|indexar|INSERT INTO embedding|pgvector/i.test(message)
       ? 'Fallo al indexar en la base de datos vectorial'
       : 'Error de conexión con la API de IA al generar embeddings';
-    console.error(formatted, error);
+    console.error(formatted, {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    });
     throw new Error(formatted);
   } finally {
     client.release();

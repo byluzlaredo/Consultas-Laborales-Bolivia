@@ -1,6 +1,5 @@
 /**
- * Motor de Cálculo Especializado de Beneficios Sociales y Finiquitos
- * Legislación Boliviana: LGT, D.S. 110, D.S. 28699, Ley de Aguinaldo 1944
+ * Motor matemático orientativo. Las reglas requieren validación jurídica externa.
  */
 
 export interface BenefitsCalculationInput {
@@ -78,8 +77,9 @@ export function validateBenefitsInput(input: BenefitsCalculationInput): { valid:
   const salariesAreValid = [input.salarioMes1, input.salarioMes2, input.salarioMes3]
     .every((value) => Number.isFinite(value) && value > 0);
   const vacationDaysAreValid = Number.isFinite(input.diasVacacionesPendientes) && input.diasVacacionesPendientes >= 0;
+  const reasonIsValid = ['Despido Injustificado', 'Renuncia Voluntaria', 'Despido Justificado'].includes(input.motivo);
 
-  if (!datesAreValid || !salariesAreValid || !vacationDaysAreValid) {
+  if (!datesAreValid || !salariesAreValid || !vacationDaysAreValid || !reasonIsValid) {
     return { valid: false, message: INVALID_BENEFITS_INPUT_MESSAGE };
   }
 
@@ -412,8 +412,12 @@ export function calcularBeneficios(input: BenefitsCalculationInput): BenefitsCal
   const vacacionesData = calcularVacaciones(spi, input.diasVacacionesPendientes);
 
   // Calcular total
-  const totalFiniquito =
-    indemnizacionData.subtotal + desahucioData.subtotal + aguinaldoData.subtotal + vacacionesData.subtotal;
+  const totalFiniquito = Math.round((
+    indemnizacionData.subtotal
+    + desahucioData.subtotal
+    + aguinaldoData.subtotal
+    + vacacionesData.subtotal
+  ) * 100) / 100;
 
   return {
     motivo: input.motivo,
@@ -428,7 +432,7 @@ export function calcularBeneficios(input: BenefitsCalculationInput): BenefitsCal
     desahucio: desahucioData,
     aguinaldo: aguinaldoData,
     vacaciones: vacacionesData,
-    totalFiniquito: Math.round(totalFiniquito * 100) / 100,
+    totalFiniquito,
     totalEnLetras: numberToWords(totalFiniquito),
     requiereValidacion: avisos.length > 0,
     avisos,
@@ -443,7 +447,7 @@ export function generarInforme(output: BenefitsCalculationOutput): string {
 
   let informe = `
 ${linea}
-           INFORME TÉCNICO Y EXTRACTO DE FINIQUITO LABORAL (BOLIVIA)
+           ESTIMACIÓN ORIENTATIVA DE BENEFICIOS LABORALES (BOLIVIA)
 ${linea}
 
 1. RESUMEN EJECUTIVO Y PARAMÉTRICO
@@ -457,7 +461,7 @@ ${'-'.repeat(80)}
 • Base Calculada (Sueldo Promedio Indemnizable - SPI): ${output.spi.toFixed(2)} BS
 • Factor Salario Diario (SPI / 30): ${output.salarioDiario.toFixed(2)} BS/día
 
-2. DETALLE MATEMÁTICO Y FUNDAMENTACIÓN JURÍDICA PASO A PASO
+2. DETALLE DE LAS REGLAS MATEMÁTICAS IMPLEMENTADAS
 ${'-'.repeat(80)}
 
 A. DETERMINACIÓN DEL SUELDO PROMEDIO INDEMNIZABLE (SPI)
@@ -465,49 +469,50 @@ A. DETERMINACIÓN DEL SUELDO PROMEDIO INDEMNIZABLE (SPI)
    Desarrollo: (${output.remuneraciones.mes1.toFixed(2)} + ${output.remuneraciones.mes2.toFixed(2)} + ${output.remuneraciones.mes3.toFixed(2)}) / 3
    Resultado: ${output.spi.toFixed(2)} BS.
 
-B. INDEMNIZACIÓN POR TIEMPO DE SERVICIOS (Art. 13 LGT, D.S. 110)
+B. INDEMNIZACIÓN POR TIEMPO DE SERVICIOS (según el motor implementado)
    - Cómputo por Años (${output.tiempoServicio.anos} años): ${output.spi.toFixed(2)} × ${output.tiempoServicio.anos} = ${output.indemnizacion.porAnos.toFixed(2)} BS.
    - Cómputo por Meses (${output.tiempoServicio.meses} meses): (${output.spi.toFixed(2)} / 12) × ${output.tiempoServicio.meses} = ${output.indemnizacion.porMeses.toFixed(2)} BS.
    - Cómputo por Días (${output.tiempoServicio.dias} días): (${output.spi.toFixed(2)} / 360) × ${output.tiempoServicio.dias} = ${output.indemnizacion.porDias.toFixed(2)} BS.
    SUBTOTAL INDEMNIZACIÓN: ${output.indemnizacion.subtotal.toFixed(2)} BS.
 
-C. DESAHUCIO (Art. 12 LGT, D.S. 28699)
+C. DESAHUCIO (según el motor implementado)
    - Causal Evaluada: ${output.desahucio.razon}
    - Cálculo: ${output.desahucio.aplica ? `${output.spi.toFixed(2)} × 3 = ${output.desahucio.subtotal.toFixed(2)}` : 'No aplica (0.00)'} BS.
    SUBTOTAL DESAHUCIO: ${output.desahucio.subtotal.toFixed(2)} BS.
 
-D. AGUINALDO PROPORCIONAL DE NAVIDAD (Ley de 18/12/1944)
+D. AGUINALDO PROPORCIONAL DE NAVIDAD (según el motor implementado)
    - Período computado en la gestión: ${output.aguinaldo.mesesEnGestion} meses y ${output.aguinaldo.diasEnGestion} días.
    - Proporcional Meses: (${output.spi.toFixed(2)} / 12) × ${output.aguinaldo.mesesEnGestion} = ${output.aguinaldo.porMeses.toFixed(2)} BS.
    - Proporcional Días: (${output.spi.toFixed(2)} / 360) × ${output.aguinaldo.diasEnGestion} = ${output.aguinaldo.porDias.toFixed(2)} BS.
    SUBTOTAL AGUINALDO: ${output.aguinaldo.subtotal.toFixed(2)} BS.
 
-E. VACACIONES PENDIENTES NO GOZADAS (Art. 44 LGT)
+E. VACACIONES PENDIENTES NO GOZADAS (según los días declarados y el motor implementado)
    - Días computados: ${output.vacaciones.diasPendientes} días adeudados.
    - Cálculo: (${output.spi.toFixed(2)} / 30) × ${output.vacaciones.diasPendientes} = ${output.vacaciones.subtotal.toFixed(2)} BS.
    SUBTOTAL VACACIONES: ${output.vacaciones.subtotal.toFixed(2)} BS.
 
 ${'-'.repeat(80)}
-3. EXTRACTO OFICIAL Y RESUMEN DE LIQUIDACIÓN DE BENEFICIOS SOCIALES
+3. RESUMEN REFERENCIAL DE CONCEPTOS ESTIMADOS
 ${'-'.repeat(80)}
 
 +--------------------------------------------------+-----------------------+
-| CONCEPTO / RUBRO LABORAL                         | IMPORTE A PAGAR (BS)  |
+| CONCEPTO / RUBRO ESTIMADO                        | IMPORTE ESTIMADO (BS) |
 +--------------------------------------------------+-----------------------+
 | 1. Indemnización por Tiempo de Servicios         | ${output.indemnizacion.subtotal.toFixed(2).padStart(20)}  |
 | 2. Desahucio (Tres sueldos por despido)          | ${output.desahucio.subtotal.toFixed(2).padStart(20)}  |
 | 3. Aguinaldo Proporcional de Navidad             | ${output.aguinaldo.subtotal.toFixed(2).padStart(20)}  |
 | 4. Compensación de Vacaciones No Gozadas         | ${output.vacaciones.subtotal.toFixed(2).padStart(20)}  |
-| 5. Otros Conceptos / Sueldos Devengados          |                  0.00  |
+| 5. Otros conceptos (no calculados ni incluidos)  |                    --  |
 +--------------------------------------------------+-----------------------+
-| TOTAL LIQUIDACIÓN FINIQUITO (Monto Bruto)        | ${output.totalFiniquito.toFixed(2).padStart(20)}  |
+| TOTAL ESTIMADO (No es liquidación oficial)       | ${output.totalFiniquito.toFixed(2).padStart(20)}  |
 +--------------------------------------------------+-----------------------+
 
 Son: ${output.totalEnLetras}.
 
-Nota Informativa: El presente cálculo constituye una estimación orientativa basada en la 
-legislación laboral vigente en Bolivia y no reemplaza la revisión y visado formal por parte 
-de las Jefaturas Departamentales de Trabajo del Ministerio de Trabajo, Empleo y Previsión Social.
+Nota: Este documento es una estimación matemática orientativa basada en los datos declarados y en
+las reglas codificadas en el sistema. No es una liquidación oficial ni confirma derechos,
+obligaciones, conceptos aplicables o montos exigibles. Verifique la normativa vigente y los
+antecedentes laborales con el Ministerio de Trabajo o un profesional competente.
 
 ${output.avisos.length > 0 ? `ADVERTENCIAS Y VALIDACIONES:\n${output.avisos.map((a: string) => `  ${a}`).join('\n')}\n` : ''}
 ${linea}

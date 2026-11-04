@@ -1,0 +1,316 @@
+Carta de renuncia
+Configurar Documento
+Versiones de redacción
+Versión 1
+Versión 2
+Versión 3
+Ejemplo realista: María García comunica a Empresa Modelo S.R.L. que renuncia a su cargo de asistente comercial y que su último día de trabajo será el 31 de agosto de 2026.
+Ciudad
+Santa Cruz de la Sierra
+Fecha
+18 de junio de 2026
+Destinatario
+Juan Pérez
+Cargo del destinatario
+Responsable de Recursos Humanos
+Institución / Empresa
+Empresa Modelo S.R.L.
+Nombre de quien presenta
+María García
+C.I.
+1234567 S.C.
+Domicilio
+Av. Principal Nro. 123
+Motivo o detalle
+motivos personales y profesionales
+Solicitud específica
+se acepte mi renuncia y se coordine la entrega de funciones y trámites de desvinculación
+Solicitud de vacaciones
+Configurar Documento
+Versiones de redacción
+Versión 1
+Versión 2
+Versión 3
+Ejemplo realista: Fernando Cáceres solicita diez días de vacaciones del 7 al 18 de septiembre de 2026 y coordina con un compañero la atención de sus pendientes.
+Ciudad
+Santa Cruz de la Sierra
+Fecha
+18 de junio de 2026
+Destinatario
+Juan Pérez
+Cargo del destinatario
+Responsable de Recursos Humanos
+Institución / Empresa
+Empresa Modelo S.R.L.
+Nombre de quien presenta
+María García
+C.I.
+1234567 S.C.
+Domicilio
+Av. Principal Nro. 123
+Motivo o detalle
+el uso de mis días de vacación pendientes
+Solicitud específica
+se autorice el periodo solicitado y se registre en la planificación interna
+
+Solicitud de permiso laboral
+Ejemplo realista: Elena Vargas solicita permiso para ausentarse la mañana del 12 de agosto y asistir a una consulta médica, comprometiéndose a entregar previamente sus tareas urgentes.
+Ciudad
+Santa Cruz de la Sierra
+Fecha
+18 de junio de 2026
+Destinatario
+María García
+Cargo del destinatario
+Responsable de Recursos Humanos
+Institución / Empresa
+Empresa Modelo S.R.L.
+Nombre de quien presenta
+Juan Pérez
+C.I.
+1234567 S.C.
+Domicilio
+Av. Principal Nro. 123
+Motivo o detalle
+ausentarme temporalmente de mis funciones por el motivo indicado
+Solicitud específica
+se autorice el permiso y se deje constancia en el registro correspondiente
+
+Solicitud de pago de beneficios sociales
+Ejemplo realista: Jorge Salvatierra solicita el pago de sus beneficios sociales después de cinco años de trabajo e identifica como pendientes la indemnización y las vacaciones no utilizadas.
+Ciudad
+Santa Cruz de la Sierra
+Fecha
+18 de junio de 2026
+Destinatario
+María García
+Cargo del destinatario
+Responsable de Recursos Humanos
+Institución / Empresa
+Empresa Modelo S.R.L.
+Nombre de quien presenta
+Juan Pérez
+C.I.
+1234567 S.C.
+Domicilio
+Av. Principal Nro. 123
+Motivo o detalle
+los beneficios sociales pendientes generados durante la relación laboral
+Solicitud específica
+se revise la liquidación y se efectúe el pago que corresponda
+Imprimir o guardar como PDF
+Copiar Texto
+Restaurar Modelo
+
+Solicitud de certificado de trabajo
+Ejemplo realista: Diego Mendoza solicita a Recursos Humanos un certificado que indique que trabajó como técnico de mantenimiento entre enero de 2023 y junio de 2026.
+Ciudad
+Santa Cruz de la Sierra
+Fecha
+18 de junio de 2026
+Destinatario
+Juan Pérez
+Cargo del destinatario
+Responsable de Recursos Humanos
+Institución / Empresa
+Empresa Modelo S.R.L.
+Nombre de quien presenta
+María García
+C.I.
+1234567 S.C.
+Domicilio
+Av. Principal Nro. 123
+Motivo o detalle
+mi relación laboral, cargo desempeñado y tiempo de servicio registrado
+Solicitud específica
+se emita el certificado de trabajo con los datos laborales correspondientes
+
+Reclamo por salarios impagos
+
+Los datos que entran en la carta
+
+• Datos personales: Tu nombre completo, número de Cédula de Identidad (CI) y teléfono.
+• Datos del empleador: El nombre de la empresa y el nombre del jefe, gerente o encargado de Recursos Humanos.
+• Tu cargo: El puesto específico que desempeñabas o desempeñas.
+• Fechas de la relación laboral: Cuándo entraste a trabajar y cuándo saliste (o si sigues trabajando ahí).
+• Meses adeudados: Los meses específicos que no te han pagado.
+• Monto de la deuda: La suma exacta de dinero en Bolivianos (Bs.) que te deben.
+
+Para que lo tengas clarísimo, aquí tienes los 6 datos clave que cambian en cada documento según tu situación particular, seguidos de 3 ejemplos reales de cómo quedarían llenos.
+
+Los datos que entran en la carta
+
+• Datos personales: Tu nombre completo, número de Cédula de Identidad (CI) y teléfono.
+• Datos del empleador: El nombre de la empresa y el nombre del jefe, gerente o encargado de Recursos Humanos.
+• Tu cargo: El puesto específico que desempeñabas o desempeñas.
+• Fechas de la relación laboral: Cuándo entraste a trabajar y cuándo saliste (o si sigues trabajando ahí).
+• Meses adeudados: Los meses específicos que no te han pagado.
+• Monto de la deuda: La suma exacta de dinero en Bolivianos (Bs.) que te deben.
+
+Ejemplo 1: El caso amigable (Para el trabajador activo)
+
+Se usa cuando sigues dentro de la empresa, te deben un mes y quieres pedirlo formalmente sin arruinar la relación con tu jefe.
+Señor: Carlos Mendoza
+Gerente General - Tiendas "El Sol"
+Ref.: Solicitud de regularización de haberes pendientes
+(...) Le escribo con el fin de hacerle conocer mi preocupación respecto al saldo pendiente de mis sueldos correspondientes al mes de septiembre de 2026, los cuales aún no han sido abonados a mi cuenta. (...)
+Atentamente,
+Juan Pérez Limachi
+CI: 6543210 LP.
+
+Ejemplo 2: El caso tajante (Para el que acaban de despedir o renunció)
+
+Se usa cuando ya saliste de la empresa, te deben varios meses, no te responden los mensajes y vas a amenazar con ir al Ministerio de Trabajo.
+Señor: Roberto Gómez
+Propietario - Constructora "Andina"
+Ref.: CONMINATORIA DE PAGO DE SALARIOS DEVENGADOS BAJO ALTERNATIVA DE LEY
+Por la presente, yo María René Flores Ugarte, con Cédula de Identidad Nº 8765432 CB., en mi condición de extrabajadora, CONMINO a su empresa a realizar la cancelación total de mis salarios devengados y no pagados, que a la fecha suman un total de Bs. 12.000 correspondientes a los meses de julio, agosto y septiembre de 2026. (...)
+Atentamente,
+María René Flores Ugarte
+CI: 8765432 CB.
+
+Ejemplo 3: El caso corporativo (Para entregar a Recursos Humanos)
+
+Se usa en empresas medianas o grandes donde todo se maneja mediante cartas formales por el departamento administrativo.
+A la orden de:
+Departamento de Recursos Humanos - Corporación "Alfa S.A."
+Ref.: Requerimiento de pago de salarios no cancelados
+(...) A la fecha, se registran los siguientes periodos sin cancelar en mi puesto de Analista de Sistemas:
+• Agosto 2026: Bs. 4.500
+• Septiembre 2026: Bs. 4.500
+Solicito que se me notifique por escrito o vía correo electrónico la fecha exacta en la que se hará efectivo el depósito... (...)
+Atentamente,
+Carlos Miranda Tórrez
+CI: 4930201 SC.
+
+Reclamo por beneficios sociales
+
+Carta de Conminatoria para Pago de Beneficios Sociales
+
+(Ciudad y Fecha),
+Señor(a):
+(Nombre del Propietario, Gerente General o Representante Legal)
+(Nombre de la Empresa o Institución)
+Presente.
+Ref.: CONMINATORIA DE PAGO DE BENEFICIOS SOCIALES Y LIQUIDACIÓN DE LEY
+De mi consideración:
+Mediante la presente, yo (Tu Nombre Completo), con Cédula de Identidad Nº (Número de CI), en mi condición de extrabajador(a) de su empresa, me dirijo a usted para conminarlo formalmente a la cancelación total de mis beneficios sociales pendientes de pago.
+Hago de su conocimiento que mi relación laboral concluyó el pasado (Fecha de tu último día de trabajo), habiendo desempeñado las funciones de (Tu Cargo). A la fecha del presente requerimiento, ha vencido en demasía el plazo obligatorio de quince (15) días calendario establecido por el Decreto Supremo Nº 28699 para la efectivización de dicha liquidación.
+Por tal motivo, exijo la inmediata cancelación de los conceptos que por derecho me corresponden, desglosados en:
+1. Indemnización por tiempo de servicios (y Desahucio, si corresponde por despido).
+2. Duodécimas de Aguinaldo de Navidad.
+3. Vacaciones adeudadas no utilizadas.
+4. Salarios devengados pendientes.
+Asimismo, le recuerdo que ante el flagrante incumplimiento del plazo legal, se ha consolidado a mi favor la multa del 30% sobre el monto total de la liquidación, además de la actualización en base a las Unidades de Fomento de Vivienda (UFV), tal como dictamina el Artículo 9 del D.S. Nº 28699.
+Otorgo a su administración un plazo definitivo de 24 horas hábiles para la entrega de mi finiquito y el pago total adeudado. En caso de persistir la negativa o el silencio, me veré en la forzosa obligación de formalizar la denuncia por vulneración de derechos laborales ante la Jefatura Departamental de Trabajo e iniciar las acciones legales correspondientes.
+Queda usted debidamente conminado por ley.
+Atentamente,
+(Tu Nombre Completo)
+CI: (Número de CI)
+Teléfono: (Tu Télefono)
+• Nombre de tu jefe o representante legal: La persona a la que va dirigida la carta (ej. Gerente General, Propietario o Director de RRHH).
+• Nombre de la empresa: El nombre comercial o la razón social del lugar donde trabajabas.
+• Tu cargo: El puesto o función específica que desempeñabas (ej. Cajero, Guardia de seguridad, Administrador).
+• Tu fecha de ingreso: El día, mes y año exacto en el que empezaste a trabajar ahí.
+• Tu fecha de salida (Último día): El día exacto en el que terminó tu relación laboral.
+• El motivo de tu salida: Si fue por despido (para saber si incluyes el cobro de desahucio) o por renuncia voluntaria.
+• Tus datos de identidad: Tu nombre completo, número de Cédula de Identidad (C.I.) con su extensión (ej. LP, CB, SC) y tu número de teléfono.
+
+Constancia de trabajo
+Configurar Documento
+Versiones de redacción
+Versión 1
+Versión 2
+Versión 3
+Ejemplo realista: Transportes del Sur deja constancia de que Luis trabaja como encargado de logística desde septiembre de 2023, con jornada completa y contrato vigente.
+Ciudad
+Santa Cruz de la Sierra
+Fecha
+18 de junio de 2026
+Nombre del responsable que emite
+Juan Pérez
+Cargo del responsable
+Responsable Administrativo
+Institución / Empresa
+Comercial Los Andes S.R.L.
+Nombre del trabajador/a
+María García
+C.I. del trabajador/a
+1234567 S.C.
+Cargo del trabajador/a
+Auxiliar Administrativo
+Fecha de ingreso
+3 de enero de 2022
+Detalle laboral
+presta servicios de manera regular en el área administrativa
+Finalidad u observación
+para los fines que estime convenientes
+
+Modelo de contrato laboral de referencia
+Configurar Documento
+Versiones de redacción
+Versión 1
+Versión 2
+Versión 3
+Ejemplo realista: Carlos, propietario de la tienda La Estrella, contrata a María como vendedora por tres meses, con horario partido y un salario mensual de Bs 2.500.
+Ciudad
+Santa Cruz de la Sierra
+Fecha del contrato
+15 de julio de 2026
+Nombre del empleador
+Carlos Alberto Rojas Pérez
+C.I. del empleador
+4587963 S.C.
+Empresa o negocio
+Tienda comercial La Estrella
+Domicilio del empleador
+Zona Villa Primero de Mayo, Santa Cruz de la Sierra
+Nombre de la trabajadora
+María Fernanda López Vargas
+C.I. de la trabajadora
+7832145 S.C.
+Domicilio de la trabajadora
+Barrio Los Pinos, Santa Cruz de la Sierra
+Cargo
+Vendedora y Atención al Cliente
+Funciones
+- Atención a clientes.
+- Orden y limpieza básica del área de trabajo.
+- Cobro y entrega de productos.
+- Apoyo en el control simple de mercadería.
+Horario de trabajo
+De lunes a sábado, de 08:00 a 12:00 y de 14:00 a 18:00.
+Salario mensual
+Bs 2.500 (Dos mil quinientos 00/100 bolivianos)
+Fecha de inicio
+1 de agosto de 2026
+Fecha de conclusión
+31 de octubre de 2026
+
+Solicitud de pago de finiquito
+Configurar Documento
+Versiones de redacción
+Versión 1
+Versión 2
+Versión 3
+Ejemplo realista: Paola Rojas solicita a su anterior empleador la emisión y el pago de su finiquito tras concluir su contrato el 30 de junio de 2026.
+Ciudad
+Santa Cruz de la Sierra
+Fecha
+18 de junio de 2026
+Destinatario
+Juan Pérez
+Cargo del destinatario
+Responsable de Recursos Humanos
+Institución / Empresa
+Empresa Modelo S.R.L.
+Nombre de quien presenta
+María García
+C.I.
+1234567 S.C.
+Domicilio
+Av. Principal Nro. 123
+Motivo o detalle
+la conclusión de la relación laboral y los montos pendientes de liquidación
+Solicitud específica
+se elabore y entregue el finiquito con el detalle de los importes correspondientes

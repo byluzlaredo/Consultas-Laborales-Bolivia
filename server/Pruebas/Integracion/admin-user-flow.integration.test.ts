@@ -10,6 +10,8 @@ interface ApiUser {
   apellido: string;
   correo: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  activo?: boolean;
+  debe_cambiar_password?: boolean;
 }
 
 interface ApiBody {
@@ -75,12 +77,14 @@ test('flujo completo de creación, acceso y separación de cuentas administrativ
     assert.equal((createdAdmin.body.data as ApiUser).rol, 'ADMINISTRADOR');
 
     const databaseAdmin = await database.query(
-      'SELECT id_usuario, rol, password_hash FROM usuario WHERE correo = $1',
+      'SELECT id_usuario, rol, password_hash, debe_cambiar_password FROM usuario WHERE correo = $1',
       [adminEmail]
     );
     assert.equal(databaseAdmin.rowCount, 1);
     assert.equal(databaseAdmin.rows[0].rol, 'ADMINISTRADOR');
-    assert.ok(await bcrypt.compare(password, databaseAdmin.rows[0].password_hash));
+    assert.equal(databaseAdmin.rows[0].debe_cambiar_password, true);
+    assert.equal(await bcrypt.compare(password, databaseAdmin.rows[0].password_hash), false);
+    assert.equal((createdAdmin.body.data as ApiUser).debe_cambiar_password, true);
 
     const adminList = await apiRequest('/api/admin/users', { token: adminToken });
     assert.equal(adminList.status, 200);
@@ -91,11 +95,37 @@ test('flujo completo de creación, acceso y separación de cuentas administrativ
       method: 'POST',
       body: { correo: adminEmail, password },
     });
-    assert.equal(newAdminLogin.status, 200);
-    assert.equal(newAdminLogin.body.user?.rol, 'ADMINISTRADOR');
+    assert.equal(newAdminLogin.status, 401);
+
+    const createdAdminId = (createdAdmin.body.data as ApiUser).id_usuario;
+    const deactivateAdmin = await apiRequest(`/api/admin/users/${createdAdminId}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { activo: false },
+    });
+    assert.equal(deactivateAdmin.status, 200);
+    assert.equal((deactivateAdmin.body.data as ApiUser).activo, false);
     assert.equal(
-      (await apiRequest('/api/admin/users', { token: newAdminLogin.body.token })).status,
-      200
+      (await apiRequest('/api/auth/login', {
+        method: 'POST',
+        body: { correo: adminEmail, password },
+      })).status,
+      401
+    );
+
+    const reactivateAdmin = await apiRequest(`/api/admin/users/${createdAdminId}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { activo: true },
+    });
+    assert.equal(reactivateAdmin.status, 200);
+    assert.equal((reactivateAdmin.body.data as ApiUser).activo, true);
+    assert.equal(
+      (await apiRequest('/api/auth/login', {
+        method: 'POST',
+        body: { correo: adminEmail, password },
+      })).status,
+      401
     );
 
     const publicRegistration = await apiRequest('/api/auth/register', {

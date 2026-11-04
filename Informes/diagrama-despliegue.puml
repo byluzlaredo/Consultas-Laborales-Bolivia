@@ -1,0 +1,95 @@
+@startuml
+title Diagrama de despliegue - Consulta Laboral Bolivia
+
+skinparam linetype ortho
+skinparam shadowing false
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+}
+
+node "Dispositivo del usuario" as dispositivo {
+  device "Navegador web" as navegador {
+    artifact "Aplicacion React\n(TypeScript)" as frontend
+  }
+}
+
+node "Equipo / servidor de aplicacion\nDesarrollo actual: npm run dev" as aplicacion {
+  node "Servidor Vite\n0.0.0.0:5173" as vite {
+    artifact "Frontend servido\ny proxy /api" as viteApp
+  }
+
+  node "Proceso Node.js\nExpress API :3001" as api {
+    artifact "server/index.ts\nAutenticacion, chat,\ncalculos y documentos" as expressApp
+  }
+
+  node "Proceso Node.js separado\nOpcional: npm run worker:legal" as worker {
+    artifact "legalProcessingWorker\nExtraccion PDF y embeddings" as workerApp
+  }
+}
+
+node "Docker Compose local" as docker {
+  node "PostgreSQL 16 + pgvector\n db_sistema\nPuerto host: 55432" as dbSistema {
+    artifact "Datos de usuarios,\nchat, respuestas,\ndocumentos y configuracion" as sistemaData
+  }
+
+  node "PostgreSQL 16 + pgvector\n db_vectorial\nPuerto host: 55433" as dbVectorial {
+    artifact "Normativa, versiones,\narticulos, fragmentos\ny embeddings" as vectorData
+  }
+}
+
+cloud "Servicios externos configurados" as servicios {
+  node "OpenAI API" as openai {
+    artifact "Chat Completions\ny Embeddings" as openaiApi
+  }
+
+  node "Supabase Storage" as supabase {
+    artifact "Bucket privado de PDF" as bucket
+  }
+
+  node "Servidor SMTP" as smtp {
+    artifact "Correo de recuperacion\nde contrasena" as mail
+  }
+}
+
+navegador --> vite : HTTP :5173\n(uso local)
+vite --> api : Proxy /api\nHTTP :3001
+api --> dbSistema : PostgreSQL\nDATABASE_SISTEMA_URL
+api --> dbVectorial : PostgreSQL\nDATABASE_VECTORIAL_URL
+worker --> dbVectorial : PostgreSQL\nreclama y actualiza trabajos
+api --> openai : HTTPS\nchat y embeddings
+worker --> openai : HTTPS\nembeddings
+api --> supabase : HTTPS\nPDF y URL firmada
+worker --> supabase : HTTPS\ndescarga PDF privado
+api --> smtp : SMTP/TLS\ncorreo de recuperacion
+
+note right of aplicacion
+  En npm run dev, Vite y Express
+  son procesos separados que corren
+  en el equipo de desarrollo.
+
+  En produccion, el frontend compilado
+  puede servirse desde un hosting estatico
+  o proxy web, y Express debe ejecutarse
+  como servicio Node.js accesible por HTTPS.
+  El proveedor de hosting no esta definido
+  en el repositorio.
+end note
+
+note bottom of dbVectorial
+  docker-compose.yml crea ambas bases localmente.
+  DATABASE_VECTORIAL_URL tambien puede apuntar
+  a PostgreSQL gestionado (por ejemplo Supabase);
+  ese despliegue sustituye este nodo local,
+  no requiere mantener ambos al mismo tiempo.
+end note
+
+note bottom of worker
+  Proceso opcional y persistente para produccion.
+  No se inicia automaticamente con el servidor web.
+end note
+@enduml

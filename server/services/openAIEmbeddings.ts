@@ -8,6 +8,12 @@ interface OpenAIEmbeddingResponse {
 
 export const createOpenAIEmbeddings = async (texts: string[]): Promise<number[][]> => {
   if (texts.length === 0) return [];
+  if (!Number.isInteger(OPENAI_EMBEDDING_DIMENSIONS) || OPENAI_EMBEDDING_DIMENSIONS < 1) {
+    throw new Error('OPENAI_EMBEDDING_DIMENSIONS debe ser un entero positivo.');
+  }
+  if (texts.some((text) => typeof text !== 'string' || text.trim().length === 0)) {
+    throw new Error('No se pueden generar embeddings para fragmentos vacíos.');
+  }
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('Configura OPENAI_API_KEY en el archivo .env para generar embeddings');
@@ -34,9 +40,10 @@ export const createOpenAIEmbeddings = async (texts: string[]): Promise<number[][
   const vectors = result.data?.slice().sort((left, right) => left.index - right.index);
   if (!vectors || vectors.length !== texts.length || vectors.some((item) =>
     !Array.isArray(item.embedding)
+    || !Number.isInteger(item.index)
     || item.embedding.length !== OPENAI_EMBEDDING_DIMENSIONS
     || item.embedding.some((value) => !Number.isFinite(value))
-  )) {
+  ) || vectors.some((item, index) => item.index !== index)) {
     throw new Error('OpenAI Embeddings devolvió vectores incompletos o de dimensión incorrecta');
   }
 

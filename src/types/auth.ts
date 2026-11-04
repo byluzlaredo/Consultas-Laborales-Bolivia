@@ -12,6 +12,7 @@ export interface Usuario {
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
+  debe_cambiar_password: boolean;
 }
 
 export interface Sesion {

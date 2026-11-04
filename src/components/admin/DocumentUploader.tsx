@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { FileText, UploadCloud } from 'lucide-react';
 
-type NormaTipo = 'Ley' | 'Decreto Supremo' | 'Resolución Ministerial' | 'Código';
+type NormaTipo = 'Ley' | 'Decreto Supremo' | 'Resolución Ministerial';
 
 interface MetadataForm {
   titulo: string;
@@ -87,7 +87,7 @@ export default function DocumentUploader(): JSX.Element {
         throw new Error(data.message || 'Error al cargar la normativa');
       }
 
-      setSuccess('Normativa cargada correctamente y registrada como Pendiente de Procesamiento');
+      setSuccess('Documento cargado exitosamente. Pendiente de procesamiento.');
       setFile(null);
       setForm(initialForm);
       if (inputRef.current) {
@@ -164,6 +164,7 @@ export default function DocumentUploader(): JSX.Element {
                 onChange={(e) => setForm((prev) => ({ ...prev, titulo: e.target.value }))}
                 className="input-field"
                 placeholder="Ej. Ley General del Trabajo"
+                required
               />
             </div>
 
@@ -178,7 +179,6 @@ export default function DocumentUploader(): JSX.Element {
                 <option value="Ley">Ley</option>
                 <option value="Decreto Supremo">Decreto Supremo</option>
                 <option value="Resolución Ministerial">Resolución Ministerial</option>
-                <option value="Código">Código</option>
               </select>
             </div>
 
@@ -190,6 +190,7 @@ export default function DocumentUploader(): JSX.Element {
                 onChange={(e) => setForm((prev) => ({ ...prev, numero: e.target.value }))}
                 className="input-field"
                 placeholder="Ej. Ley 1178"
+                required
               />
             </div>
 
@@ -201,6 +202,7 @@ export default function DocumentUploader(): JSX.Element {
                 onChange={(e) => setForm((prev) => ({ ...prev, fuente: e.target.value }))}
                 className="input-field"
                 placeholder="Ej. Gaceta Oficial del Estado Plurinacional de Bolivia"
+                required
               />
             </div>
 
@@ -212,6 +214,7 @@ export default function DocumentUploader(): JSX.Element {
                 value={form.fechaPublicacion}
                 onChange={(e) => setForm((prev) => ({ ...prev, fechaPublicacion: e.target.value }))}
                 className="input-field"
+                required
               />
             </div>
           </div>

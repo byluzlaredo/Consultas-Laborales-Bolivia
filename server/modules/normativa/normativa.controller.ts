@@ -1,47 +1,13 @@
-import fs from 'fs';
-import path from 'path';
 import type { Request, Response } from 'express';
 import multer from 'multer';
-import { config } from '../../config/index.js';
 import { NormativaService } from './normativa.service.js';
 import type { UploadNormativaDto, UpdateNormativaDto, ChangeStatusDto } from './normativa.dto.js';
-import { processLegalDocument } from '../../controllers/ragPipelineController.js';
-
-// Configurar multer para carga de PDFs
-const PDF_STORAGE_PATH = path.resolve(config.upload.directory);
-
-if (!fs.existsSync(PDF_STORAGE_PATH)) {
-  fs.mkdirSync(PDF_STORAGE_PATH, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, PDF_STORAGE_PATH);
-  },
-  filename: (_req, file, cb) => {
-    const sanitizedName = file.originalname
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9._-]/g, '_');
-    const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${sanitizedName}`;
-    cb(null, uniqueName);
-  },
-});
-
-const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  if (file.mimetype !== 'application/pdf' && !file.originalname.toLowerCase().endsWith('.pdf')) {
-    cb(new Error('Formato de archivo no válido. Solo se permiten archivos PDF'));
-    return;
-  }
-  cb(null, true);
-};
 
 export const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: config.upload.maxSize,
+    fileSize: 20 * 1024 * 1024,
   },
-  fileFilter,
 });
 
 /**
@@ -58,7 +24,6 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
       return;
     }
 
-    const filePath = path.join(PDF_STORAGE_PATH, req.file.filename);
     const fileValidation = NormativaService.validateFile({
       originalname: req.file.originalname,
       mimetype: req.file.mimetype,
@@ -66,11 +31,15 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
     });
 
     if (!fileValidation.valid) {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
       res.status(fileValidation.message === 'El archivo excede el tamaño máximo permitido de 20 MB' ? 413 : 400).json({
         success: false,
         message: fileValidation.message,
       });
+      return;
+    }
+    const pdfValidation = NormativaService.validatePdfContent(req.file.buffer);
+    if (!pdfValidation.valid) {
+      res.status(400).json({ success: false, message: pdfValidation.message });
       return;
     }
 
@@ -84,7 +53,6 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
     });
 
     if (!metadataValidation.valid) {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
       res.status(400).json({
         success: false,
         message: metadataValidation.message,
@@ -100,20 +68,19 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
         fuente: fuente.trim(),
         fecha_publicacion,
       },
-      filePath
+      req.file.buffer,
+      req.user?.id
     );
-
-    const pipeline = await processLegalDocument(result.version.id_version);
-    const normativaActualizada = await NormativaService.getNormativaById(result.normativa.id_normativa);
 
     res.status(201).json({
       success: true,
       message: 'Documento cargado exitosamente',
-      data: { ...result, normativa: normativaActualizada, pipeline },
+      data: result,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error al cargar normativa';
-    res.status(400).json({
+    const status = message.includes('Supabase Storage no está configurado') ? 503 : 500;
+    res.status(status).json({
       success: false,
       message,
     });
@@ -126,11 +93,19 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
  */
 export const getNormativasController = async (req: Request, res: Response): Promise<void> => {
   try {
-    const status = req.query.estado as string | undefined;
-
-    const normativas = status
-      ? await NormativaService.getNormativasByStatus(status)
-      : await NormativaService.getNormativas();
+    const asString = (value: unknown): string | undefined =>
+      typeof value === 'string' ? value : undefined;
+    const normativas = await NormativaService.getNormativas({
+      search: asString(req.query.search),
+      titulo: asString(req.query.titulo),
+      tipo: asString(req.query.tipo),
+      numero: asString(req.query.numero),
+      fuente: asString(req.query.fuente),
+      estado: asString(req.query.estado),
+      estado_procesamiento: asString(req.query.estado_procesamiento),
+      fecha_desde: asString(req.query.fecha_desde),
+      fecha_hasta: asString(req.query.fecha_hasta),
+    });
 
     res.status(200).json({
       success: true,
@@ -138,7 +113,8 @@ export const getNormativasController = async (req: Request, res: Response): Prom
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error al obtener normativas';
-    res.status(500).json({ success: false, message });
+    const status = /fecha.*inválida|rango de fechas/i.test(message) ? 400 : 500;
+    res.status(status).json({ success: false, message });
   }
 };
 
@@ -170,7 +146,7 @@ export const updateNormativaController = async (req: Request, res: Response): Pr
     const { id } = req.params as { id: string };
     const data: UpdateNormativaDto = req.body;
 
-    const normativa = await NormativaService.updateNormativa(id, data);
+    const normativa = await NormativaService.updateNormativa(id, data, req.user?.id);
 
     res.status(200).json({
       success: true,
@@ -179,7 +155,8 @@ export const updateNormativaController = async (req: Request, res: Response): Pr
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : NormativaService.getUpdateErrorMessage();
-    res.status(400).json({
+    const status = message === 'No se pudo actualizar la normativa' ? 500 : 400;
+    res.status(status).json({
       success: false,
       message: message === 'No se pudo actualizar la normativa' ? NormativaService.getUpdateErrorMessage() : message,
     });
@@ -198,7 +175,6 @@ export const uploadVersionNormativaController = async (req: Request, res: Respon
       return;
     }
 
-    const filePath = path.join(PDF_STORAGE_PATH, req.file.filename);
     const fileValidation = NormativaService.validateFile({
       originalname: req.file.originalname,
       mimetype: req.file.mimetype,
@@ -206,28 +182,79 @@ export const uploadVersionNormativaController = async (req: Request, res: Respon
     });
 
     if (!fileValidation.valid) {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
       res.status(fileValidation.message === 'El archivo excede el tamaño máximo permitido de 20 MB' ? 413 : 400).json({
         success: false,
         message: fileValidation.message,
       });
       return;
     }
+    const pdfValidation = NormativaService.validatePdfContent(req.file.buffer);
+    if (!pdfValidation.valid) {
+      res.status(400).json({ success: false, message: pdfValidation.message });
+      return;
+    }
 
     const metadata = req.body as UploadNormativaDto;
-    const result = await NormativaService.addVersion(id, filePath, metadata);
+    const result = await NormativaService.addVersion(id, req.file.buffer, req.user?.id, metadata);
 
     res.status(200).json({
       success: true,
-      message: NormativaService.getUpdateSuccessMessage(),
+      message: 'Versión del documento registrada correctamente.',
       data: result,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : NormativaService.getUpdateErrorMessage();
-    res.status(400).json({
+    const status = message.includes('Supabase Storage no está configurado')
+      ? 503
+      : message === 'No se pudo actualizar la normativa' || message.includes('Supabase Storage')
+        ? 500
+        : 400;
+    res.status(status).json({
       success: false,
       message: message === 'No se pudo actualizar la normativa' ? NormativaService.getUpdateErrorMessage() : message,
     });
+  }
+};
+
+export const getNormativaVersionsController = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params as { id: string };
+    const versions = await NormativaService.getVersionHistory(id);
+    res.status(200).json({ success: true, data: versions });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Error al consultar el historial de versiones';
+    res.status(500).json({ success: false, message });
+  }
+};
+
+export const getNormativaVersionUrlController = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id, versionId } = req.params as { id: string; versionId: string };
+    const url = await NormativaService.getVersionSignedUrl(id, versionId);
+    res.status(200).json({ success: true, data: { url } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudo acceder al archivo normativo';
+    const status = message.includes('Supabase Storage no está configurado')
+      ? 503
+      : message.includes('Supabase Storage')
+        ? 502
+        : 404;
+    res.status(status).json({ success: false, message });
+  }
+};
+
+export const activateNormativaVersionController = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id, versionId } = req.params as { id: string; versionId: string };
+    const normativa = await NormativaService.activateVersion(id, versionId, req.user?.id);
+    res.status(200).json({
+      success: true,
+      message: 'Versión normativa seleccionada correctamente. Debe procesarse para indexarla.',
+      data: normativa,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudo seleccionar la versión normativa';
+    res.status(400).json({ success: false, message });
   }
 };
 
@@ -240,7 +267,7 @@ export const changeStatusController = async (req: Request, res: Response): Promi
     const { id } = req.params as { id: string };
     const data: ChangeStatusDto = req.body;
 
-    const normativa = await NormativaService.changeStatus(id, data);
+    const normativa = await NormativaService.changeStatus(id, data, req.user?.id);
 
     res.status(200).json({
       success: true,
@@ -263,7 +290,7 @@ export const changeStatusController = async (req: Request, res: Response): Promi
 export const activateNormativaController = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params as { id: string };
-    const normativa = await NormativaService.activate(id);
+    const normativa = await NormativaService.activate(id, req.user?.id);
 
     res.status(200).json({
       success: true,
@@ -283,7 +310,7 @@ export const activateNormativaController = async (req: Request, res: Response): 
 export const deactivateNormativaController = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params as { id: string };
-    const normativa = await NormativaService.deactivate(id);
+    const normativa = await NormativaService.deactivate(id, req.user?.id);
 
     res.status(200).json({
       success: true,

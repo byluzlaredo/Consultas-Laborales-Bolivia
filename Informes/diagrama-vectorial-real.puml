@@ -1,0 +1,112 @@
+@startuml
+title Modelo de clases vectorial operativo - db_vectorial
+
+hide methods
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+}
+
+class "normativa" as Normativa <<table>> {
+  + id_normativa : UUID <<PK>>
+  --
+  titulo : VARCHAR(255)
+  tipo : VARCHAR(100)
+  numero : VARCHAR(100)
+  fuente : VARCHAR(255)
+  fecha_publicacion : DATE
+  estado : VARCHAR(50) <<legacy>>
+  estado_vigencia : VARCHAR(50)
+  estado_procesamiento : VARCHAR(40)
+  error_procesamiento : TEXT
+  actualizado_por : INTEGER <<usuario en db_sistema>>
+  fecha_creacion : TIMESTAMP
+  fecha_actualizacion : TIMESTAMP
+}
+
+class "documento_legal" as DocumentoLegal <<table>> {
+  + id_documento : UUID <<PK>>
+  --
+  id_normativa : UUID <<FK>>
+  nombre : VARCHAR(255)
+  url_fuente : TEXT
+  contenido_completo : TEXT
+  total_paginas : INTEGER
+  version : VARCHAR(50)
+  storage_bucket : VARCHAR(100)
+  storage_path : TEXT
+  id_version_anterior : UUID <<FK self>>
+  es_version_actual : BOOLEAN
+  estado_procesamiento : VARCHAR(40)
+  error_procesamiento : TEXT
+  subido_por : INTEGER <<usuario en db_sistema>>
+  processing_attempts : INTEGER
+  processing_started_at : TIMESTAMPTZ
+  processing_heartbeat_at : TIMESTAMPTZ
+  processing_finished_at : TIMESTAMPTZ
+  processing_step : VARCHAR(40)
+  fecha_creacion : TIMESTAMP
+}
+
+class "articulo" as Articulo <<table>> {
+  + id_articulo : UUID <<PK>>
+  --
+  id_documento : UUID <<FK>>
+  numero_articulo : INTEGER
+  titulo : VARCHAR(255)
+  fecha_creacion : TIMESTAMP
+}
+
+class "fragmento_legal" as FragmentoLegal <<table>> {
+  + id_fragmento : UUID <<PK>>
+  --
+  id_articulo : UUID <<FK, nullable>>
+  numero_fragmento : INTEGER
+  texto_fragmento : TEXT
+  pagina : INTEGER
+  estado : VARCHAR(50)
+  fecha_creacion : TIMESTAMP
+}
+
+class "embedding" as Embedding <<table>> {
+  + id_embedding : UUID <<PK>>
+  --
+  id_fragmento : UUID <<FK>>
+  embedding : vector(768)
+  modelo_embedding : VARCHAR(100)
+  fecha_generacion : TIMESTAMP
+}
+
+class "normativa_estado_historial" as HistorialEstado <<table>> {
+  + id_historial : UUID <<PK>>
+  --
+  id_normativa : UUID <<FK>>
+  estado_anterior : VARCHAR(50)
+  estado_nuevo : VARCHAR(50)
+  actualizado_por : INTEGER <<usuario en db_sistema>>
+  fecha_cambio : TIMESTAMP
+}
+
+Normativa "1" *-- "0..*" DocumentoLegal : id_normativa
+DocumentoLegal "1" *-- "0..*" Articulo : id_documento
+Articulo "0..1" -- "0..*" FragmentoLegal : id_articulo
+FragmentoLegal "1" -- "0..*" Embedding : id_fragmento
+DocumentoLegal "0..1" <-- "0..*" DocumentoLegal : id_version_anterior
+Normativa "1" *-- "0..*" HistorialEstado : id_normativa
+
+note as Alcance
+  Incluye las tablas activas del RAG y del procesamiento normativo,
+  combinando schema_vectorial.sql con las migraciones 001 y 003.
+  embedding usa vector(768) en el esquema y OPENAI_EMBEDDING_DIMENSIONS
+  vale 768 por defecto; el servicio verifica que coincida con la BD.
+  HNSW usa distancia coseno. La aplicacion reemplaza embeddings previos
+  al reindexar un fragmento.
+  actualizado_por y subido_por identifican usuarios de db_sistema,
+  pero no tienen FK por estar en otra base. referencia_legal.id_fragmento
+  del modelo relacional tambien enlaza aqui logicamente, sin FK fisica.
+  Los PDF se almacenan en Supabase Storage; storage_bucket y storage_path
+  registran su ubicacion, no una tabla de archivos dentro de PostgreSQL.
+end note
+@enduml

@@ -1,6 +1,8 @@
 import bcrypt from 'bcrypt';
-import { queryDb, queryDbSingle, execDb } from '../../database/index.js';
+import { randomBytes } from 'node:crypto';
+import { queryDb, queryDbSingle, execDb, getClient } from '../../database/index.js';
 import { getPasswordRequirementsMessage } from '../auth/passwordValidation.js';
+import { emailService } from '../email/email.service.js';
 import type {
   UpdateProfileDto,
   ChangePasswordDto,
@@ -19,6 +21,7 @@ interface UsuarioDb {
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
+  debe_cambiar_password?: boolean;
 }
 
 export interface UserResponse {
@@ -31,33 +34,28 @@ export interface UserResponse {
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
+  debe_cambiar_password: boolean;
 }
 
 export class UsersService {
+  static generateTemporaryPassword(): string {
+    return `${randomBytes(24).toString('base64url')}A7!`;
+  }
+
   static validateAdminUserInput(data: CreateAdminUserDto): { valid: boolean; error?: string } {
     if (
       typeof data?.nombre !== 'string' ||
       typeof data.apellido !== 'string' ||
       typeof data.correo !== 'string' ||
-      typeof data.password !== 'string' ||
-      typeof data.passwordConfirm !== 'string' ||
       !data.nombre.trim() ||
       !data.apellido.trim() ||
-      !data.correo.trim() ||
-      !data.password
+      !data.correo.trim()
     ) {
       return { valid: false, error: 'Por favor, complete todos los campos obligatorios.' };
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.correo.trim())) {
       return { valid: false, error: 'El correo electrónico no es válido' };
-    }
-
-    const passwordError = getPasswordRequirementsMessage(data.password);
-    if (passwordError) return { valid: false, error: passwordError };
-
-    if (data.password !== data.passwordConfirm) {
-      return { valid: false, error: 'Las contraseñas no coinciden' };
     }
 
     return { valid: true };
@@ -73,22 +71,43 @@ export class UsersService {
     const nombre = data.nombre.trim();
     const apellido = data.apellido.trim();
     const correo = data.correo.trim().toLowerCase();
-    const existing = await queryDbSingle<UsuarioDb>(
-      'SELECT id_usuario FROM usuario WHERE LOWER(correo) = LOWER($1)',
-      [correo]
-    );
-    if (existing) throw new Error('El correo electrónico ya se encuentra registrado');
+    const temporaryPassword = this.generateTemporaryPassword();
+    const passwordHash = await bcrypt.hash(temporaryPassword, 10);
+    const client = await getClient();
 
-    const passwordHash = await bcrypt.hash(data.password, 10);
-    const user = await queryDbSingle<UsuarioDb>(
-      `INSERT INTO usuario (nombre, apellido, correo, password_hash, departamento, rol, activo, fecha_registro)
-       VALUES ($1, $2, $3, $4, NULL, 'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP)
-       RETURNING *`,
-      [nombre, apellido, correo, passwordHash]
-    );
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query(
+        'SELECT id_usuario FROM usuario WHERE LOWER(correo) = LOWER($1) FOR UPDATE',
+        [correo]
+      );
+      if (existing.rowCount) throw new Error('El correo electrónico ya se encuentra registrado');
 
-    if (!user) throw new Error('No se pudo crear la cuenta administrativa');
-    return this.toUserResponse(user);
+      const result = await client.query<UsuarioDb>(
+        `INSERT INTO usuario
+           (nombre, apellido, correo, password_hash, departamento, rol, activo, fecha_registro, debe_cambiar_password)
+         VALUES ($1, $2, $3, $4, NULL, 'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP, TRUE)
+         RETURNING *`,
+        [nombre, apellido, correo, passwordHash]
+      );
+      const user = result.rows[0];
+      if (!user) throw new Error('No se pudo crear la cuenta administrativa');
+
+      try {
+        await emailService.sendTemporaryPasswordEmail(correo, nombre, temporaryPassword);
+      } catch (emailError) {
+        console.error('No se pudo enviar la contraseña temporal de la cuenta administrativa.', emailError);
+        throw new Error('No se pudo enviar el correo con la contraseña temporal. La cuenta no fue creada; verifica la configuración de correo e inténtalo nuevamente.');
+      }
+
+      await client.query('COMMIT');
+      return this.toUserResponse(user);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /**
@@ -173,7 +192,7 @@ export class UsersService {
 
     const newPasswordHash = await bcrypt.hash(data.passwordNueva, 10);
     await execDb(
-      'UPDATE usuario SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id_usuario = $2',
+      'UPDATE usuario SET password_hash = $1, debe_cambiar_password = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id_usuario = $2',
       [newPasswordHash, userId]
     );
   }
@@ -273,6 +292,7 @@ export class UsersService {
       activo: user.activo,
       fecha_registro: user.fecha_registro,
       ultimo_acceso: user.ultimo_acceso,
+      debe_cambiar_password: Boolean(user.debe_cambiar_password),
     };
   }
 
@@ -282,25 +302,49 @@ export class UsersService {
   static async getStatistics(): Promise<{
     totalUsuarios: number;
     administradores: number;
+    usuariosGenerales: number;
     usuariosActivos: number;
+    usuariosInactivos: number;
+    administradoresActivos: number;
+    administradoresInactivos: number;
+    usuariosGeneralesActivos: number;
+    usuariosGeneralesInactivos: number;
   }> {
     const stats = await queryDbSingle<{
-      total: number;
-      admins: number;
-      activos: number;
+      total: number | string;
+      admins: number | string;
+      usuarios_generales: number | string;
+      activos: number | string;
+      inactivos: number | string;
+      administradores_activos: number | string;
+      administradores_inactivos: number | string;
+      usuarios_generales_activos: number | string;
+      usuarios_generales_inactivos: number | string;
     }>(
-      `SELECT 
-        COUNT(*) as total,
-        COALESCE(SUM(CASE WHEN rol = 'ADMINISTRADOR' THEN 1 ELSE 0 END), 0) as admins,
-        COALESCE(SUM(CASE WHEN activo = TRUE THEN 1 ELSE 0 END), 0) as activos
+      `SELECT
+        COUNT(*)::INTEGER AS total,
+        COUNT(*) FILTER (WHERE UPPER(rol) = 'ADMINISTRADOR')::INTEGER AS admins,
+        COUNT(*) FILTER (WHERE UPPER(rol) <> 'ADMINISTRADOR')::INTEGER AS usuarios_generales,
+        COUNT(*) FILTER (WHERE activo = TRUE)::INTEGER AS activos,
+        COUNT(*) FILTER (WHERE activo = FALSE)::INTEGER AS inactivos,
+        COUNT(*) FILTER (WHERE UPPER(rol) = 'ADMINISTRADOR' AND activo = TRUE)::INTEGER AS administradores_activos,
+        COUNT(*) FILTER (WHERE UPPER(rol) = 'ADMINISTRADOR' AND activo = FALSE)::INTEGER AS administradores_inactivos,
+        COUNT(*) FILTER (WHERE UPPER(rol) <> 'ADMINISTRADOR' AND activo = TRUE)::INTEGER AS usuarios_generales_activos,
+        COUNT(*) FILTER (WHERE UPPER(rol) <> 'ADMINISTRADOR' AND activo = FALSE)::INTEGER AS usuarios_generales_inactivos
        FROM usuario`,
       []
     );
 
     return {
-      totalUsuarios: stats?.total || 0,
-      administradores: stats?.admins || 0,
-      usuariosActivos: stats?.activos || 0,
+      totalUsuarios: Number(stats?.total ?? 0),
+      administradores: Number(stats?.admins ?? 0),
+      usuariosGenerales: Number(stats?.usuarios_generales ?? 0),
+      usuariosActivos: Number(stats?.activos ?? 0),
+      usuariosInactivos: Number(stats?.inactivos ?? 0),
+      administradoresActivos: Number(stats?.administradores_activos ?? 0),
+      administradoresInactivos: Number(stats?.administradores_inactivos ?? 0),
+      usuariosGeneralesActivos: Number(stats?.usuarios_generales_activos ?? 0),
+      usuariosGeneralesInactivos: Number(stats?.usuarios_generales_inactivos ?? 0),
     };
   }
 }

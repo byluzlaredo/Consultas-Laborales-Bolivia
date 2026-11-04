@@ -12,6 +12,17 @@ interface MailOptions {
 class EmailService {
   private transporter: nodemailer.Transporter | null = null;
 
+  private escapeHtml(value: string): string {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return value.replace(/[&<>"']/g, (character) => entities[character]);
+  }
+
   private initializeTransporter(): void {
     if (this.transporter) return;
 
@@ -24,6 +35,40 @@ class EmailService {
         pass: config.smtp.password,
       },
     });
+  }
+
+  async sendTemporaryPasswordEmail(correo: string, nombre: string, password: string): Promise<void> {
+    this.initializeTransporter();
+    const safeName = this.escapeHtml(nombre);
+    const safePassword = this.escapeHtml(password);
+    const mailOptions: MailOptions = {
+      to: correo,
+      from: config.email.from,
+      subject: 'Acceso administrativo - Consulta Laboral Bolivia',
+      text: `Hola, ${nombre}. Tu cuenta administrativa fue creada. Contraseña temporal: ${password}. Inicia sesión en ${config.frontend.url}/login y cámbiala antes de continuar.`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: #1F4E34; color: white; padding: 28px 20px; text-align: center;">
+            <h1 style="margin: 0;">Consulta Laboral Bolivia</h1>
+          </div>
+          <div style="padding: 28px 20px; color: #333; line-height: 1.6;">
+            <h2 style="color: #1F4E34;">Hola, ${safeName}</h2>
+            <p>Se creó tu cuenta administrativa. Usa esta contraseña temporal para iniciar sesión:</p>
+            <p style="padding: 14px; background: #f3f4f6; border-radius: 8px; font-family: monospace; overflow-wrap: anywhere;">
+              <strong>${safePassword}</strong>
+            </p>
+            <p>Por seguridad, tendrás que crear una contraseña nueva antes de usar la plataforma.</p>
+            <p><a href="${config.frontend.url}/login" style="color: #1F4E34;">Iniciar sesión</a></p>
+          </div>
+        </div>
+      `,
+    };
+
+    if (!this.transporter) {
+      throw new Error('Email service not initialized');
+    }
+
+    await this.transporter.sendMail(mailOptions);
   }
 
   async sendPasswordResetEmail(correo: string, token: string): Promise<void> {

@@ -42,6 +42,9 @@ import {
   activateNormativaController,
   deactivateNormativaController,
   getNormativaStatisticsController,
+  getNormativaVersionsController,
+  getNormativaVersionUrlController,
+  activateNormativaVersionController,
 } from './modules/normativa/normativa.controller.js';
 
 // Controladores de procesamiento
@@ -52,6 +55,7 @@ import { processDocument, processNormativa } from './controllers/ragPipelineCont
 import { getAIConfig, saveAIConfig } from './controllers/aiConfigController.js';
 import { getChat, getChats, postChatQuery } from './controllers/chatController.js';
 import { calculateBenefits, createLaborDocument, getHistory } from './controllers/laboralController.js';
+import { getDashboardActivityController } from './controllers/dashboardController.js';
 
 const app = express();
 const PORT = config.server.port;
@@ -129,6 +133,7 @@ app.post('/api/users/change-password', authGuard, userChangePasswordController);
 app.get('/api/admin/users', authGuard, adminGuard, getAllUsersController);
 app.post('/api/admin/users', authGuard, adminGuard, createAdminUserController);
 app.get('/api/admin/users/estadisticas', authGuard, adminGuard, getUserStatisticsController);
+app.get('/api/admin/dashboard/actividad', authGuard, adminGuard, getDashboardActivityController);
 app.get('/api/admin/users/:id', authGuard, adminGuard, getUserByIdController);
 app.patch('/api/admin/users/:id', authGuard, adminGuard, updateUserController);
 app.delete('/api/admin/users/:id', authGuard, adminGuard, deactivateUserController);
@@ -136,6 +141,9 @@ app.delete('/api/admin/users/:id', authGuard, adminGuard, deactivateUserControll
 // ==================== NORMATIVA (Admin) ====================
 app.post('/api/normativa', authGuard, adminGuard, upload.single('file'), uploadNormativaController);
 app.post('/api/normativa/:id/version', authGuard, adminGuard, upload.single('file'), uploadVersionNormativaController);
+app.get('/api/normativa/:id/versiones', authGuard, getNormativaVersionsController);
+app.get('/api/normativa/:id/versiones/:versionId/url', authGuard, getNormativaVersionUrlController);
+app.post('/api/normativa/:id/versiones/:versionId/actual', authGuard, adminGuard, activateNormativaVersionController);
 app.get('/api/normativa', authGuard, getNormativasController);
 app.get('/api/normativa/:id', authGuard, getNormativaController);
 app.patch('/api/normativa/:id', authGuard, adminGuard, updateNormativaController);

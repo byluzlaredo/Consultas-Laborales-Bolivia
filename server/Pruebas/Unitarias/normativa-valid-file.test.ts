@@ -16,3 +16,37 @@ test('RF05: acepta PDF válido y rechaza formato no permitido', () => {
   assert.equal(invalidResult.valid, false);
   assert.equal(invalidResult.message, 'Formato de archivo no válido. Solo se permiten archivos PDF');
 });
+
+test('RF06: verifica la firma binaria PDF en el servidor', () => {
+  const validPdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(32)]);
+  const invalidPdf = Buffer.from('Esto no es un PDF aunque se llame norma.pdf');
+
+  assert.deepEqual(NormativaService.validatePdfContent(validPdf), { valid: true });
+  assert.equal(NormativaService.validatePdfContent(invalidPdf).valid, false);
+});
+
+test('RF06: permite exactamente 20 MB y valida fecha calendario', () => {
+  const maximumFile = NormativaService.validateFile({
+    originalname: 'norma.pdf',
+    mimetype: 'application/pdf',
+    size: 20 * 1024 * 1024,
+  });
+  const validDate = NormativaService.validateMetadata({
+    titulo: 'Norma',
+    tipo: 'Ley',
+    numero: '1',
+    fuente: 'Gaceta Oficial',
+    fecha_publicacion: '2024-02-29',
+  });
+  const invalidDate = NormativaService.validateMetadata({
+    titulo: 'Norma',
+    tipo: 'Ley',
+    numero: '1',
+    fuente: 'Gaceta Oficial',
+    fecha_publicacion: '2023-02-29',
+  });
+
+  assert.equal(maximumFile.valid, true);
+  assert.equal(validDate.valid, true);
+  assert.equal(invalidDate.valid, false);
+});

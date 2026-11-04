@@ -8,6 +8,47 @@ export const INVALID_QUERY_MESSAGE = 'Ingrese una consulta válida para procesar
 export const GENERATION_ERROR_MESSAGE = 'Ocurrió un error al generar la respuesta. Por favor intente nuevamente';
 export const HISTORY_ERROR_MESSAGE = 'Error al guardar la interacción en el historial';
 
+export const normalizeChatQuery = (value: unknown): string => {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
+export const isValidRequestId = (value: unknown): value is string =>
+  typeof value === 'string'
+  && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+export const createChatRateLimiter = (maxRequests = 10, windowMs = 60_000) => {
+  const requestsByUser = new Map<number, number[]>();
+
+  return (userId: number, now = Date.now()): { allowed: boolean; retryAfterSeconds: number } => {
+    const cutoff = now - windowMs;
+    const recentRequests = (requestsByUser.get(userId) || []).filter((timestamp) => timestamp > cutoff);
+    if (recentRequests.length >= maxRequests) {
+      requestsByUser.set(userId, recentRequests);
+      return {
+        allowed: false,
+        retryAfterSeconds: Math.max(1, Math.ceil((recentRequests[0] + windowMs - now) / 1000)),
+      };
+    }
+
+    recentRequests.push(now);
+    requestsByUser.set(userId, recentRequests);
+    if (requestsByUser.size > 1000) {
+      for (const [storedUserId, timestamps] of requestsByUser) {
+        const activeRequests = timestamps.filter((timestamp) => timestamp > cutoff);
+        if (activeRequests.length) requestsByUser.set(storedUserId, activeRequests);
+        else requestsByUser.delete(storedUserId);
+      }
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  };
+};
+
+const checkChatRateLimit = createChatRateLimiter();
+
 const laborTerms = /\b(emplead\w*|trabaj\w*|laboral\w*|sueldo\w*|salari\w*|despid\w*|contrat\w*|verbal\w*|prueb\w*|period\w*|vacacion\w*|aguinaldo\w*|benefici\w*|indemniz\w*|quinquen\w*|jornada\w*|hora\w*|extra\w*|nocturn\w*|domingo\w*|feriad\w*|licencia\w*|matern\w*|patern\w*|lactanc\w*|duelo\w*|fallec\w*|seguridad social|finiquito\w*|renunci\w*|acos\w*|hostig\w*|molest\w*|intimid\w*|violenc\w*|sindicat\w*|pago\w*|bono\w*|descuent\w*|mínim\w*|minim\w*|reclamo\w*|denunci\w*|conciliaci\w*|jefatura\w*|realidad\w*|inamovilidad\w*|acumul\w*|ley\w*|decreto\w*|art[ií]culo\w*|normativ\w*|derech\w*|obligaci\w*|pued\w*|correspond\w*|debo\w*|teng\w*|caso\w*|problem\w*|empleador\w*|empres\w*|cargo\w*|puesto\w*|horario\w*|descans\w*|seguro\w*|aporte\w*|preaviso\w*|liquidaci\w*|juicio\w*|firma\w*|document\w*|carta\w*)\b/i;
 
 export const isValidLaborQuery = (question: string): boolean => {
@@ -28,11 +69,18 @@ const isValidFollowUp = (question: string): boolean => {
 };
 
 export const postChatQuery = async (req: Request, res: Response): Promise<void> => {
-  const question = typeof req.body.question === 'string'
-    ? req.body.question.replace(/\s+/g, ' ').trim()
-    : '';
-  const requestedChatId = Number(req.body.chatId);
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+    ? req.body as Record<string, unknown>
+    : {};
+  const question = normalizeChatQuery(body.question);
+  const requestedChatId = Number(body.chatId);
+  const requestId = body.requestId;
   const userId = req.user?.id;
+
+  if (!question) {
+    res.status(400).json({ success: false, message: INVALID_QUERY_MESSAGE });
+    return;
+  }
 
   if (question.length > 500) {
     res.status(400).json({ success: false, message: 'La consulta excede el límite permitido de 500 caracteres' });
@@ -42,6 +90,58 @@ export const postChatQuery = async (req: Request, res: Response): Promise<void> 
   try {
     if (!userId) {
       res.status(401).json({ success: false, message: 'Sesión no válida' });
+      return;
+    }
+    if (!isValidRequestId(requestId)) {
+      res.status(400).json({ success: false, message: 'No se pudo identificar la consulta para evitar duplicados.' });
+      return;
+    }
+
+    const savedRequest = await pool.query<{
+      id_chat: number;
+      id_consulta: number;
+      id_respuesta: number;
+      pregunta: string;
+      contenido: string;
+      referencias: unknown;
+    }>(
+      `SELECT ch.id_chat, c.id_consulta, r.id_respuesta, c.pregunta, r.contenido, r.referencias
+       FROM consulta c
+       JOIN chat ch ON ch.id_chat = c.id_chat
+       JOIN respuesta r ON r.id_consulta = c.id_consulta
+       WHERE c.request_id = $1 AND ch.id_usuario = $2`,
+      [requestId, userId]
+    );
+    if (savedRequest.rowCount) {
+      const saved = savedRequest.rows[0];
+      if (saved.pregunta !== question) {
+        res.status(409).json({ success: false, message: 'El identificador de consulta ya fue utilizado.' });
+        return;
+      }
+      const storedReferences = await pool.query<{ fragmentId: string; relevance: number }>(
+        `SELECT id_fragmento AS "fragmentId", relevancia AS relevance
+         FROM referencia_legal WHERE id_respuesta = $1`,
+        [saved.id_respuesta]
+      );
+      res.json({
+        success: true,
+        data: {
+          answer: saved.contenido,
+          citations: Array.isArray(saved.referencias) ? saved.referencias : [],
+          references: storedReferences.rows,
+          hasContext: Array.isArray(saved.referencias) && saved.referencias.length > 0,
+          chatId: saved.id_chat,
+          consultationId: saved.id_consulta,
+          responseId: saved.id_respuesta,
+        },
+      });
+      return;
+    }
+
+    const rateLimit = checkChatRateLimit(userId);
+    if (!rateLimit.allowed) {
+      res.setHeader('Retry-After', String(rateLimit.retryAfterSeconds));
+      res.status(429).json({ success: false, message: 'Demasiadas consultas. Espera un minuto antes de intentarlo de nuevo.' });
       return;
     }
 
@@ -60,20 +160,15 @@ export const postChatQuery = async (req: Request, res: Response): Promise<void> 
       res.status(400).json({ success: false, message: INVALID_QUERY_MESSAGE });
       return;
     }
-    if (!chatId) {
-      const chat = await pool.query<{ id_chat: number }>(
-        'INSERT INTO chat (id_usuario, titulo) VALUES ($1, $2) RETURNING id_chat',
-        [userId, question.trim().slice(0, 255)]
-      );
-      chatId = chat.rows[0].id_chat;
-    }
 
-    const previous = await pool.query<{ pregunta: string; contenido: string }>(
-      `SELECT c.pregunta, r.contenido
-       FROM consulta c JOIN respuesta r ON r.id_consulta = c.id_consulta
-       WHERE c.id_chat = $1 ORDER BY c.fecha_consulta DESC LIMIT 6`,
-      [chatId]
-    );
+    const previous = chatId
+      ? await pool.query<{ pregunta: string; contenido: string }>(
+        `SELECT c.pregunta, r.contenido
+         FROM consulta c JOIN respuesta r ON r.id_consulta = c.id_consulta
+         WHERE c.id_chat = $1 ORDER BY c.fecha_consulta DESC LIMIT 6`,
+        [chatId]
+      )
+      : { rows: [] as Array<{ pregunta: string; contenido: string }> };
     const conversationContext = previous.rows.reverse().map((item) => `Usuario: ${item.pregunta}\nAsistente: ${item.contenido}`).join('\n\n');
     const result = await askLegalQuestion(question, conversationContext);
 
@@ -81,13 +176,26 @@ export const postChatQuery = async (req: Request, res: Response): Promise<void> 
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        if (!chatId) {
+          const chat = await client.query<{ id_chat: number }>(
+            'INSERT INTO chat (id_usuario, titulo) VALUES ($1, $2) RETURNING id_chat',
+            [userId, question.slice(0, 255)]
+          );
+          chatId = chat.rows[0].id_chat;
+        }
         const consultation = await client.query<{ id_consulta: number }>(
-          `INSERT INTO consulta (id_chat, pregunta, tipo_consulta, estado) VALUES ($1, $2, $3, 'respondida') RETURNING id_consulta`,
-          [chatId, question, 'CONSULTA_LABORAL']
+          `INSERT INTO consulta (id_chat, request_id, pregunta, tipo_consulta, estado)
+           VALUES ($1, $2, $3, $4, 'respondida') RETURNING id_consulta`,
+          [chatId, requestId, question, 'CONSULTA_LABORAL']
         );
         const response = await client.query<{ id_respuesta: number }>(
-          `INSERT INTO respuesta (id_consulta, modelo_ia, contenido) VALUES ($1, $2, $3) RETURNING id_respuesta`,
-          [consultation.rows[0].id_consulta, 'rag-legal', result.answer]
+          `INSERT INTO respuesta (id_consulta, modelo_ia, contenido, referencias) VALUES ($1, $2, $3, $4::jsonb) RETURNING id_respuesta`,
+          [
+            consultation.rows[0].id_consulta,
+            process.env.OPENAI_MODEL || 'gpt-4o-mini',
+            result.answer,
+            JSON.stringify(result.citations),
+          ]
         );
         for (const reference of result.references) {
           await client.query(
@@ -98,7 +206,11 @@ export const postChatQuery = async (req: Request, res: Response): Promise<void> 
         await client.query('COMMIT');
         res.json({ success: true, data: { ...result, chatId, consultationId: consultation.rows[0].id_consulta, responseId: response.rows[0].id_respuesta } });
       } catch (historyError) {
-        await client.query('ROLLBACK').catch(() => undefined);
+        try {
+          await client.query('ROLLBACK');
+        } catch (rollbackError) {
+          console.error('Error al revertir el guardado de la interacción', rollbackError);
+        }
         console.error('Error al guardar la interacción en el historial', historyError);
         res.status(500).json({ success: false, message: HISTORY_ERROR_MESSAGE });
       } finally {
@@ -151,7 +263,8 @@ export const getChat = async (req: Request, res: Response): Promise<void> => {
     }
     const messages = await pool.query(
       `SELECT c.id_consulta AS "consultationId", c.pregunta AS question, c.fecha_consulta AS "createdAt",
-              r.id_respuesta AS "responseId", r.contenido AS answer, r.fecha_respuesta AS "answeredAt"
+              r.id_respuesta AS "responseId", r.contenido AS answer, r.referencias AS citations,
+              r.fecha_respuesta AS "answeredAt"
        FROM consulta c LEFT JOIN respuesta r ON r.id_consulta = c.id_consulta
        WHERE c.id_chat = $1 ORDER BY c.fecha_consulta ASC`,
       [chatId]
