@@ -1,0 +1,134 @@
+@startuml
+title Diagrama de Clases - Gestión del Sistema Agente Virtual
+
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #475569
+    ArrowColor #334155
+}
+
+class Usuario {
+  - id_usuario : Integer
+  - nombre : String
+  - apellido : String
+  - departamento : String
+  - correo : String
+  - password_hash : String
+  - rol : String
+  - activo : Boolean
+  - fecha_registro : DateTime
+  - ultimo_acceso : DateTime
+  + registrar() : Boolean
+  + autenticar() : String
+  + actualizarPerfil() : Boolean
+  + cerrarSesion() : void
+}
+
+class TokenRecuperacion {
+  - id_token : Integer
+  - token_hash : String
+  - expires_at : DateTime
+  - used_at : DateTime
+  + esValido() : Boolean
+  + marcarUtilizado() : void
+}
+
+class ConfiguracionSistema {
+  - id_configuracion : Integer
+  - temperatura : Float
+  - max_tokens : Integer
+  - k_chunks : Integer
+  - min_relevance : Float
+  - system_prompt : String
+  - fecha_actualizacion : DateTime
+  + actualizarParametros() : Boolean
+  + aplicarDirectrices() : void
+}
+
+class TokenRevocado {
+  - token_hash : String
+  - expires_at : DateTime
+  + registrarRevocacion() : void
+}
+
+class Chat {
+  - id_chat : Integer
+  - titulo : String
+  - fecha_creacion : DateTime
+  + crearSesion() : Integer
+  + listarConsultas() : List
+}
+
+class Consulta {
+  - id_consulta : Integer
+  - request_id : UUID
+  - pregunta : String
+  - tipo_consulta : String
+  - estado : String
+  - tiempo_respuesta : Float
+  - fecha_consulta : DateTime
+  + validarConsulta() : Boolean
+  + enviarAlPipeline() : void
+}
+
+class Respuesta {
+  - id_respuesta : Integer
+  - modelo_ia : String
+  - contenido : String
+  - tokens_prompt : Integer
+  - tokens_respuesta : Integer
+  - referencias : JSON
+  - fecha_respuesta : DateTime
+  + formatearRespuesta() : String
+  + asociarReferencias() : void
+}
+
+class ReferenciaLegal {
+  - id_referencia : Integer
+  - id_fragmento : UUID
+  - relevancia : Float
+  + validarCita() : Boolean
+}
+
+class TipoDocumento {
+  - id_tipo : Integer
+  - nombre : String
+  - descripcion : String
+  + obtenerPlantilla() : String
+}
+
+class DocumentoLaboral {
+  - id_documento : Integer
+  - titulo : String
+  - ci_numero : String
+  - ci_extension : String
+  - nombre_solicitante : String
+  - cargo_solicitante : String
+  - empresa : String
+  - destinatario : String
+  - cargo_destinatario : String
+  - ciudad : String
+  - fecha_documento : Date
+  - fecha_inicio : Date
+  - fecha_fin : Date
+  - motivo : String
+  - monto_reclamado : Float
+  - formato : String
+  - fecha_creacion : DateTime
+  + previsualizar() : String
+  + exportarPDF() : Byte[]
+  + exportarDOCX() : Byte[]
+}
+
+Usuario "1" --> "0..*" TokenRecuperacion : solicita >
+Usuario "1" ..> "1" ConfiguracionSistema : gestiona >
+Usuario "1" ..> "1" TokenRevocado : invalida >
+Usuario "1" --> "0..*" Chat : inicia >
+Usuario "1" --> "0..*" DocumentoLaboral : genera >
+TipoDocumento "1" --> "0..*" DocumentoLaboral : clasifica >
+Chat "1" *-- "1..*" Consulta : contiene >
+Consulta "1" --> "1" Respuesta : genera >
+Respuesta "1" --> "0..*" ReferenciaLegal : cita >
+
+@enduml

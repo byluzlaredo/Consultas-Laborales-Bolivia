@@ -6,15 +6,36 @@ export const createLaborPdf = (title: string, content: string): Blob => {
   pdf.setProperties({ title, subject: 'Documento laboral' });
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(11);
-  const lines = pdf.splitTextToSize(content, 174) as string[];
+  const rawLines = content.split('\n');
   let y = 24;
-  for (const line of lines) {
-    if (y > 275) {
-      pdf.addPage();
-      y = 24;
+  for (const rawLine of rawLines) {
+    const isTable = rawLine.trim().startsWith('+') || rawLine.trim().startsWith('|');
+    if (isTable) {
+      pdf.setFont('courier', 'normal');
+      pdf.setFontSize(8);
+      if (y > 275) {
+        pdf.addPage();
+        y = 24;
+      }
+      pdf.text(rawLine, 18, y);
+      y += 4.5;
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(11);
+    } else {
+      const wrapped = pdf.splitTextToSize(rawLine, 174) as string[];
+      if (wrapped.length === 0) {
+        y += 4;
+      } else {
+        for (const line of wrapped) {
+          if (y > 275) {
+            pdf.addPage();
+            y = 24;
+          }
+          pdf.text(line, 18, y);
+          y += 6;
+        }
+      }
     }
-    pdf.text(line, 18, y);
-    y += 6.5;
   }
   return pdf.output('blob');
 };
@@ -22,11 +43,19 @@ export const createLaborPdf = (title: string, content: string): Blob => {
 export const createLaborDocx = async (title: string, content: string): Promise<Blob> => {
   const paragraphs = content.split('\n').map((line, index) => {
     const isHeading = line.startsWith('Ref.:');
+    const isTable = line.trim().startsWith('+') || line.trim().startsWith('|');
     return new Paragraph({
       ...(isHeading ? { heading: HeadingLevel.HEADING_2 } : {}),
-      children: [new TextRun({ text: line, font: 'Arial', size: 22, bold: isHeading })],
-      spacing: { after: line ? 160 : 100 },
-      keepNext: Boolean(line && index < 3),
+      children: [
+        new TextRun({
+          text: line,
+          font: isTable ? 'Courier New' : 'Arial',
+          size: isTable ? 16 : 22,
+          bold: isHeading || (isTable && line.includes('TOTAL LÍQUIDO')),
+        }),
+      ],
+      spacing: { after: isTable ? 30 : line ? 140 : 80 },
+      keepNext: Boolean(line && (index < 3 || isTable)),
     });
   });
   return Packer.toBlob(new Document({

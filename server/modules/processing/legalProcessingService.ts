@@ -282,7 +282,29 @@ const processClaimedDocument = async (document: ClaimedDocument): Promise<void> 
 
   try {
     await updateStep(document.id_documento, 'FRAGMENTACION');
-    await chunkLegalDocument(document.id_documento);
+    const chunking = await chunkLegalDocument(document.id_documento);
+    if (!chunking.hasLaborContent) {
+      await pool.query(
+        `UPDATE documento_legal
+         SET estado_procesamiento = 'PROCESADO',
+             error_procesamiento = NULL,
+             processing_step = 'SIN_CONTENIDO_LABORAL',
+             processing_finished_at = NOW()
+         WHERE id_documento = $1`,
+        [document.id_documento]
+      );
+      await pool.query(
+        `UPDATE normativa
+         SET estado_procesamiento = 'PROCESADO', error_procesamiento = NULL
+         WHERE id_normativa = $1
+           AND EXISTS (
+             SELECT 1 FROM documento_legal
+             WHERE id_documento = $2 AND es_version_actual = TRUE
+           )`,
+        [document.id_normativa, document.id_documento]
+      );
+      return;
+    }
     await updateStep(document.id_documento, 'VECTORIZACION');
     await vectorizeLegalDocument(document.id_documento);
     await pool.query(

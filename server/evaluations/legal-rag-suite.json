@@ -1,0 +1,26 @@
+[
+  {
+    "id": "despido-laboral",
+    "question": "Trabajé durante cinco años en una empresa en Bolivia y mi empleador me despidió. ¿Qué beneficios laborales podría corresponderme?"
+  },
+  {
+    "id": "salarios-pendientes",
+    "question": "Mi empleador no me pagó el sueldo correspondiente al último mes de trabajo. ¿Qué puedo hacer y qué normativa respalda mi derecho?"
+  },
+  {
+    "id": "vacaciones",
+    "question": "¿Cuántos días de vacación corresponden a un trabajador según su antigüedad y qué normativa regula este derecho?"
+  },
+  {
+    "id": "indemnizacion",
+    "question": "Explícame cómo se regula la indemnización por tiempo de servicios en Bolivia y qué normativa establece este derecho."
+  },
+  {
+    "id": "liquidacion-varios-conceptos",
+    "question": "Si un trabajador es despedido y tiene salarios pendientes, vacaciones no utilizadas y aguinaldo proporcional, ¿qué conceptos deben considerarse en su liquidación?"
+  },
+  {
+    "id": "consulta-sin-respaldo-marte",
+    "question": "¿Qué normativa laboral boliviana regula los derechos de trabajadores contratados para realizar actividades en colonias humanas de Marte?"
+  }
+]

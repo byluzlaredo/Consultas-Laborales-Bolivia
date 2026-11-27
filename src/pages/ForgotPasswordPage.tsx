@@ -76,7 +76,7 @@ export default function ForgotPasswordPage(): JSX.Element {
       }
 
       setIsSubmitted(true);
-      setErrors({ success: 'Si el correo existe en nuestro sistema, recibirás un enlace de recuperación.' });
+      setErrors({ success: 'Recibirás un enlace de recuperación en tu correo.' });
       setIsLoading(false);
     } catch (error) {
       setErrors({
@@ -134,7 +134,7 @@ export default function ForgotPasswordPage(): JSX.Element {
                     {errors.success || 'Solicitud procesada correctamente.'}
                   </div>
                   <p className="text-sm text-slate-600">
-                    Si la dirección de correo está registrada en nuestro sistema, recibirás un enlace de recuperación en los próximos minutos.
+                    Revisa tu bandeja de entrada para encontrar el enlace de recuperación.
                   </p>
                   <p className="text-sm text-slate-600">
                     Revisa tu carpeta de spam si no ves el correo en tu bandeja de entrada.

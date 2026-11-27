@@ -116,12 +116,17 @@ export const forgotPasswordController = async (req: Request, res: Response): Pro
 
     res.status(200).json({
       success: true,
-      message: 'Si el correo existe, recibirá un enlace de recuperación',
+      message: 'Se envió un enlace de recuperación al correo registrado',
       expiresIn: result.expiresIn,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error en recuperación de contraseña';
-    res.status(500).json({ success: false, message });
+    const status = message.includes('no está registrado')
+      ? 404
+      : message.includes('no es válido')
+        ? 400
+        : 500;
+    res.status(status).json({ success: false, message });
   }
 };
 

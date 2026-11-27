@@ -61,6 +61,36 @@ export class UsersService {
     return { valid: true };
   }
 
+  static validateAdminUpdateUserInput(data: AdminUpdateUserDto): { valid: boolean; error?: string } {
+    if (!data || typeof data !== 'object') {
+      return { valid: false, error: 'Los datos del usuario no son válidos.' };
+    }
+
+    for (const [field, label] of [['nombre', 'nombre'], ['apellido', 'apellido']] as const) {
+      const value = data[field];
+      if (value !== undefined && (typeof value !== 'string' || !value.trim() || value.trim().length > 100)) {
+        return { valid: false, error: `El ${label} debe tener entre 1 y 100 caracteres.` };
+      }
+    }
+
+    if (data.correo !== undefined) {
+      if (typeof data.correo !== 'string' || data.correo.trim().length > 255 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.correo.trim())) {
+        return { valid: false, error: 'El correo electrónico no es válido.' };
+      }
+    }
+
+    if (data.rol !== undefined && data.rol !== 'USUARIO' && data.rol !== 'ADMINISTRADOR') {
+      return { valid: false, error: 'El rol seleccionado no es válido.' };
+    }
+
+    if (data.activo !== undefined && typeof data.activo !== 'boolean') {
+      return { valid: false, error: 'El estado de la cuenta no es válido.' };
+    }
+
+    return { valid: true };
+  }
+
   /**
    * Crear una cuenta administrativa. El rol se fija en el servidor.
    */
@@ -227,18 +257,33 @@ export class UsersService {
    * Actualizar usuario (solo admin)
    */
   static async updateUser(userId: number, data: AdminUpdateUserDto): Promise<UserResponse> {
+    const validation = this.validateAdminUpdateUserInput(data);
+    if (!validation.valid) throw new Error(validation.error);
+
     const updates: string[] = [];
     const values: any[] = [];
     let paramIndex = 1;
 
     if (data.nombre !== undefined) {
       updates.push(`nombre = $${paramIndex++}`);
-      values.push(data.nombre);
+      values.push(data.nombre.trim());
     }
 
     if (data.apellido !== undefined) {
       updates.push(`apellido = $${paramIndex++}`);
-      values.push(data.apellido);
+      values.push(data.apellido.trim());
+    }
+
+    if (data.correo !== undefined) {
+      const correo = data.correo.trim().toLowerCase();
+      const existing = await queryDbSingle<{ id_usuario: number }>(
+        'SELECT id_usuario FROM usuario WHERE LOWER(correo) = LOWER($1) AND id_usuario <> $2',
+        [correo, userId]
+      );
+      if (existing) throw new Error('El correo electrónico ya se encuentra registrado');
+
+      updates.push(`correo = $${paramIndex++}`);
+      values.push(correo);
     }
 
     if (data.rol !== undefined) {

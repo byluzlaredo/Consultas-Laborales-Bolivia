@@ -2,17 +2,87 @@
  * Motor matemático orientativo. Las reglas requieren validación jurídica externa.
  */
 
+export interface BenefitsGeneralData {
+  razonSocial?: string;
+  actividadEconomica?: string;
+  domicilioEmpresa?: string;
+  nombreTrabajador?: string;
+  ci?: string;
+  edad?: number;
+  estadoCivil?: string;
+  profesion?: string;
+}
+
 export interface BenefitsCalculationInput {
+  datosGenerales?: BenefitsGeneralData;
+  razonSocial?: string;
+  actividadEconomica?: string;
+  domicilioEmpresa?: string;
+  nombreTrabajador?: string;
+  ci?: string;
+  edad?: number;
+  estadoCivil?: string;
+  profesion?: string;
   fechaIngreso: string; // DD/MM/YYYY
   fechaRetiro: string; // DD/MM/YYYY
-  motivo: 'Despido Injustificado' | 'Renuncia Voluntaria' | 'Despido Justificado';
+  motivo: 'Despido Injustificado' | 'Renuncia Voluntaria' | 'Despido Justificado' | 'Fin de contrato a plazo fijo';
   salarioMes1: number; // Último mes
   salarioMes2: number; // Penúltimo mes
   salarioMes3: number; // Antepenúltimo mes
   diasVacacionesPendientes: number;
+  diasVacacionesDuodecimasTomadas?: number;
+  diasSueldoPendientePago?: number;
+  quinqueniosPagados?: number;
+  otrosConceptos?: number;
+  primaLegal?: number;
+  deducciones?: number;
+  mesesVacacionesDuodecimas?: number;
+  diasVacacionesDuodecimas?: number;
+  mesesAguinaldoDuodecimas?: number;
+  diasAguinaldoDuodecimas?: number;
+  mesesPrima?: number;
+  diasPrima?: number;
+  plazoCumplido?: boolean;
+  fechaPago?: string;
+  ufvRetiro?: number;
+  ufvPago?: number;
+}
+
+function isValidDate(value: string): boolean {
+  if (!/^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/.test(value)) return false;
+  const date = parseFecha(value);
+  const [day, month, year] = value.split('/').map(Number);
+  return date.getDate() === day && date.getMonth() + 1 === month && date.getFullYear() === year;
 }
 
 export interface BenefitsCalculationOutput {
+  estado: 'exitoso';
+  datosGenerales: BenefitsGeneralData & {
+    fechaIngreso: string;
+    fechaRetiro: string;
+    motivo: string;
+  };
+  liquidacionPromedioIndemnizable: {
+    salarioMes1: number;
+    salarioMes2: number;
+    salarioMes3: number;
+    sumatoria: number;
+    promedioIndemnizable: number;
+  };
+  calculoAntiguedad: { anios: number; meses: number; dias: number };
+  basesSalariales: { spi: number; baseAguinaldo: number; baseVacacion: number };
+  desgloseBeneficios: {
+    indemnizacion: number;
+    desahucio: number;
+    aguinaldoProporcional: number;
+    vacacionesPendientes: number;
+    sueldosDevengados: number;
+    primaAnual: number;
+    otrosConceptos: number;
+    deducciones: number;
+  };
+  totalLiquidoPagable: number;
+  observacionesLegales: string[];
   // Parámetros de entrada
   trabajador?: string;
   motivo: string;
@@ -41,6 +111,7 @@ export interface BenefitsCalculationOutput {
     porAnos: number;
     porMeses: number;
     porDias: number;
+    quinqueniosDescontados: number;
     subtotal: number;
   };
   desahucio: {
@@ -57,8 +128,19 @@ export interface BenefitsCalculationOutput {
   };
   vacaciones: {
     diasPendientes: number;
+    diasProporcionales: number;
+    escalaAnual: number;
+    montoCompleto: number;
+    montoProporcional: number;
     subtotal: number;
   };
+  sueldosDevengados: { diasPendientes: number; subtotal: number };
+  primaAnual: { meses: number; dias: number; montoDeclarado: number; subtotal: number };
+  otrosConceptos: number;
+  subtotalBeneficios: number;
+  deducciones: number;
+  actualizacionUfv: { aplica: boolean; ufvRetiro: number | null; ufvPago: number | null; montoActualizado: number };
+  multaTreintaPorciento: number;
 
   // Totales
   totalFiniquito: number;
@@ -71,15 +153,62 @@ export interface BenefitsCalculationOutput {
 
 export const INVALID_BENEFITS_INPUT_MESSAGE = 'Ingrese fechas y montos válidos para realizar el cálculo';
 
+export function normalizeBenefitsMotivo(
+  rawMotivo: unknown
+): BenefitsCalculationInput['motivo'] | null {
+  const normalized = String(rawMotivo ?? '').trim().toLowerCase();
+  if (normalized === 'despido injustificado' || normalized === 'retiro forzoso') {
+    return 'Despido Injustificado';
+  }
+  if (normalized === 'renuncia voluntaria') {
+    return 'Renuncia Voluntaria';
+  }
+  if (normalized === 'despido justificado') {
+    return 'Despido Justificado';
+  }
+  if (normalized === 'fin de contrato a plazo fijo' || normalized === 'otra causa') {
+    return 'Fin de contrato a plazo fijo';
+  }
+  return null;
+}
+
 export function validateBenefitsInput(input: BenefitsCalculationInput): { valid: boolean; message?: string } {
-  const datePattern = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
-  const datesAreValid = [input.fechaIngreso, input.fechaRetiro].every((value) => datePattern.test(value));
+  const datesAreValid = [input.fechaIngreso, input.fechaRetiro].every(isValidDate);
   const salariesAreValid = [input.salarioMes1, input.salarioMes2, input.salarioMes3]
     .every((value) => Number.isFinite(value) && value > 0);
   const vacationDaysAreValid = Number.isFinite(input.diasVacacionesPendientes) && input.diasVacacionesPendientes >= 0;
-  const reasonIsValid = ['Despido Injustificado', 'Renuncia Voluntaria', 'Despido Justificado'].includes(input.motivo);
+  const optionalAmounts = [
+    input.diasSueldoPendientePago ?? 0,
+    input.quinqueniosPagados ?? 0,
+    input.otrosConceptos ?? 0,
+    input.mesesPrima ?? 0,
+    input.diasPrima ?? 0,
+    input.mesesVacacionesDuodecimas ?? 0,
+    input.diasVacacionesDuodecimas ?? 0,
+    input.mesesAguinaldoDuodecimas ?? 0,
+    input.diasAguinaldoDuodecimas ?? 0,
+    input.primaLegal ?? 0,
+    input.deducciones ?? 0,
+    input.ufvRetiro ?? 0,
+    input.ufvPago ?? 0,
+  ];
+  const optionalAmountsAreValid = optionalAmounts.every((value) => Number.isFinite(value) && value >= 0)
+    && Number.isInteger(input.quinqueniosPagados ?? 0)
+    && Number.isInteger(input.mesesPrima ?? 0)
+    && Number.isInteger(input.diasSueldoPendientePago ?? 0)
+    && (input.mesesPrima ?? 0) <= 12
+    && (input.diasPrima ?? 0) < 30
+    && (input.mesesVacacionesDuodecimas ?? 0) <= 12
+    && (input.diasVacacionesDuodecimas ?? 0) < 30
+    && (input.mesesAguinaldoDuodecimas ?? 0) <= 12
+    && (input.diasAguinaldoDuodecimas ?? 0) < 30
+    && (input.ufvRetiro === undefined || input.ufvRetiro > 0)
+    && (input.ufvPago === undefined || input.ufvPago > 0)
+    && Boolean(input.ufvRetiro) === Boolean(input.ufvPago);
+  const paymentDateIsValid = input.fechaPago === undefined || isValidDate(input.fechaPago);
+  const reasonIsValid = normalizeBenefitsMotivo(input.motivo) !== null;
 
-  if (!datesAreValid || !salariesAreValid || !vacationDaysAreValid || !reasonIsValid) {
+  if (!datesAreValid || !salariesAreValid || !vacationDaysAreValid || !optionalAmountsAreValid || !paymentDateIsValid || !reasonIsValid) {
     return { valid: false, message: INVALID_BENEFITS_INPUT_MESSAGE };
   }
 
@@ -94,7 +223,7 @@ export function validateBenefitsInput(input: BenefitsCalculationInput): { valid:
     || retiro.getMonth() + 1 !== retiroMes
     || retiro.getFullYear() !== retiroAno;
   if (datesWereNormalized) return { valid: false, message: INVALID_BENEFITS_INPUT_MESSAGE };
-  if (retiro <= ingreso) return { valid: false, message: INVALID_BENEFITS_INPUT_MESSAGE };
+  if (retiro < ingreso) return { valid: false, message: INVALID_BENEFITS_INPUT_MESSAGE };
 
   return { valid: true };
 }
@@ -124,33 +253,13 @@ function calcularTiempoServicio(
   fechaIngreso: Date,
   fechaRetiro: Date
 ): { anos: number; meses: number; dias: number; totalDiasComerciales: number } {
-  let dias = fechaIngreso.getDate();
-  let meses = fechaIngreso.getMonth();
-  let anos = fechaIngreso.getFullYear();
-
-  const diaRetiro = fechaRetiro.getDate();
-  const mesRetiro = fechaRetiro.getMonth();
-  const anoRetiro = fechaRetiro.getFullYear();
-
-  // Calcular diferencia de años
-  let anosDiff = anoRetiro - anos;
-  // Calcular diferencia de meses
-  let mesesDiff = mesRetiro - meses;
-  // Calcular diferencia de días
-  let diasDiff = diaRetiro - dias;
-
-  // Ajustar si es necesario
-  if (diasDiff < 0) {
-    mesesDiff -= 1;
-    diasDiff += 30; // Año comercial = 30 días/mes
-  }
-
-  if (mesesDiff < 0) {
-    anosDiff -= 1;
-    mesesDiff += 12;
-  }
-
-  const totalDiasComerciales = anosDiff * 360 + mesesDiff * 30 + diasDiff;
+  const commercialDay = (date: Date): number =>
+    date.getFullYear() * 360 + date.getMonth() * 30 + date.getDate() - 1;
+  const totalDiasComerciales = commercialDay(fechaRetiro) - commercialDay(fechaIngreso) + 1;
+  const anosDiff = Math.floor(totalDiasComerciales / 360);
+  const remainingAfterYears = totalDiasComerciales - anosDiff * 360;
+  const mesesDiff = Math.floor(remainingAfterYears / 30);
+  const diasDiff = remainingAfterYears - mesesDiff * 30;
 
   return {
     anos: anosDiff,
@@ -175,17 +284,25 @@ function calcularIndemnizacion(
   anos: number,
   meses: number,
   dias: number,
-  totalDiasComerciales: number
-): { porAnos: number; porMeses: number; porDias: number; subtotal: number; avisos: string[] } {
+  totalDiasComerciales: number,
+  motivo: BenefitsCalculationInput['motivo'],
+  quinqueniosPagados: number
+): { porAnos: number; porMeses: number; porDias: number; quinqueniosDescontados: number; subtotal: number; avisos: string[] } {
   const avisos: string[] = [];
 
+  if (motivo === 'Despido Justificado') {
+    avisos.push('La indemnización no se incluyó para despido justificado; la causal y los antecedentes requieren revisión legal.');
+    return { porAnos: 0, porMeses: 0, porDias: 0, quinqueniosDescontados: 0, subtotal: 0, avisos };
+  }
+
   // Validar mínimo de 90 días
-  if (totalDiasComerciales < 90) {
-    avisos.push('⚠️ Advertencia: Menos de 90 días trabajados. No corresponde indemnización por tiempo de servicios.');
+  if (totalDiasComerciales <= 90) {
+    avisos.push('⚠️ Advertencia: Se requieren más de 90 días computables para la indemnización por tiempo de servicios.');
     return {
       porAnos: 0,
       porMeses: 0,
       porDias: 0,
+      quinqueniosDescontados: 0,
       subtotal: 0,
       avisos,
     };
@@ -194,19 +311,22 @@ function calcularIndemnizacion(
   const porAnos = spi * anos;
   const porMeses = (spi / 12) * meses;
   const porDias = (spi / 360) * dias;
-  const subtotal = porAnos + porMeses + porDias;
+  const indemnizacionBruta = porAnos + porMeses + porDias;
+  const quinqueniosDescontados = Math.min(indemnizacionBruta, spi * 5 * quinqueniosPagados);
+  const subtotal = indemnizacionBruta - quinqueniosDescontados;
 
   return {
     porAnos: Math.round(porAnos * 100) / 100,
     porMeses: Math.round(porMeses * 100) / 100,
     porDias: Math.round(porDias * 100) / 100,
+    quinqueniosDescontados: Math.round(quinqueniosDescontados * 100) / 100,
     subtotal: Math.round(subtotal * 100) / 100,
     avisos,
   };
 }
 
 /**
- * Calcula el Desahucio (Art. 12 LGT, D.S. 28699)
+ * Calcula el desahucio según la causal de desvinculación seleccionada.
  */
 function calcularDesahucio(
   spi: number,
@@ -215,7 +335,7 @@ function calcularDesahucio(
   if (motivo === 'Despido Injustificado') {
     return {
       aplica: true,
-      razon: 'Corresponde desahucio por despido injustificado (omisión de preaviso).',
+      razon: 'Aplicado exclusivamente por despido injustificado.',
       subtotal: Math.round(spi * 3 * 100) / 100,
     };
   }
@@ -225,7 +345,9 @@ function calcularDesahucio(
     razon:
       motivo === 'Renuncia Voluntaria'
         ? 'No aplica desahucio en renuncia voluntaria.'
-        : 'No aplica desahucio en despido justificado (Art. 16 LGT).',
+        : motivo === 'Despido Justificado'
+          ? 'No aplica desahucio en despido justificado (Art. 16 LGT).'
+          : 'No aplica desahucio por conclusión de contrato a plazo fijo.',
     subtotal: 0,
   };
 }
@@ -237,7 +359,8 @@ function calcularAguinaldo(
   spi: number,
   fechaIngreso: Date,
   fechaRetiro: Date,
-  totalDiasComerciales: number
+  mesesDeclarados?: number,
+  diasDeclarados?: number
 ): {
   mesesEnGestion: number;
   diasEnGestion: number;
@@ -248,37 +371,32 @@ function calcularAguinaldo(
 } {
   const avisos: string[] = [];
 
-  // Determinar si hay meses en la gestión actual (año civil)
   const anoGestion = fechaRetiro.getFullYear();
-  const inicioGestion = new Date(anoGestion, 0, 1); // 1 de enero del año en curso
-
-  let fechaInicio = fechaIngreso;
-  if (fechaIngreso.getFullYear() === anoGestion && fechaIngreso.getMonth() !== 0) {
-    fechaInicio = fechaIngreso;
-  } else if (fechaIngreso.getFullYear() < anoGestion) {
-    fechaInicio = inicioGestion;
-  }
+  const inicioGestion = new Date(anoGestion, 0, 1);
+  const fechaInicio = fechaIngreso > inicioGestion ? fechaIngreso : inicioGestion;
 
   const tiempoEnGestion = calcularTiempoServicio(fechaInicio, fechaRetiro);
-  const mesesEnGestion = tiempoEnGestion.anos * 12 + tiempoEnGestion.meses;
-  const diasEnGestion = tiempoEnGestion.dias;
+  const mesesEnGestion = mesesDeclarados ?? tiempoEnGestion.anos * 12 + tiempoEnGestion.meses;
+  const diasEnGestion = diasDeclarados ?? tiempoEnGestion.dias;
 
-  // Validar mínimo de 3 meses en la gestión
   const totalDiasEnGestion = tiempoEnGestion.totalDiasComerciales;
   if (totalDiasEnGestion < 90) {
     avisos.push('⚠️ Advertencia: Menos de 3 meses trabajados en la gestión. Aguinaldo puede no aplicar completamente.');
   }
 
-  const porMeses = (spi / 12) * mesesEnGestion;
-  const porDias = (spi / 360) * diasEnGestion;
-  const subtotal = porMeses + porDias;
+  const porMeses = Math.round(((spi / 12) * mesesEnGestion) * 100) / 100;
+  const fraccionMesDias = mesesEnGestion > 0
+    ? Math.round((diasEnGestion / 30) * 100) / 100
+    : diasEnGestion / 30;
+  const porDias = Math.round(((spi / 12) * fraccionMesDias) * 100) / 100;
+  const subtotal = Math.round((porMeses + porDias) * 100) / 100;
 
   return {
     mesesEnGestion,
     diasEnGestion,
-    porMeses: Math.round(porMeses * 100) / 100,
-    porDias: Math.round(porDias * 100) / 100,
-    subtotal: Math.round(subtotal * 100) / 100,
+    porMeses,
+    porDias,
+    subtotal,
     avisos,
   };
 }
@@ -288,14 +406,42 @@ function calcularAguinaldo(
  */
 function calcularVacaciones(
   spi: number,
-  diasPendientes: number
-): { diasPendientes: number; subtotal: number } {
-  const salarioDiario = spi / 30;
-  const subtotal = salarioDiario * diasPendientes;
+  totalDiasComerciales: number,
+  diasPendientes: number,
+  mesesDeclarados?: number,
+  diasDeclarados?: number,
+  diasDuodecimasTomadas = 0
+): {
+  diasPendientes: number;
+  diasProporcionalesGenerados: number;
+  diasDuodecimasTomadas: number;
+  diasProporcionales: number;
+  escalaAnual: number;
+  montoCompleto: number;
+  montoProporcional: number;
+  subtotal: number;
+} {
+  const escalaAnual = totalDiasComerciales > 10 * 360 ? 30 : totalDiasComerciales > 5 * 360 ? 20 : 15;
+  const diasCicloActual = totalDiasComerciales % 360;
+  const diasProporcionalesBase = mesesDeclarados !== undefined || diasDeclarados !== undefined
+    ? escalaAnual * (mesesDeclarados ?? 0) / 12 + escalaAnual * (diasDeclarados ?? 0) / 360
+    : totalDiasComerciales <= 360 ? 0 : escalaAnual * diasCicloActual / 360;
+  const diasProporcionalesGenerados = Math.round(diasProporcionalesBase * 100) / 100;
+  const tomados = Math.max(0, Math.min(diasDuodecimasTomadas, diasProporcionalesGenerados));
+  const diasProporcionales = Math.max(0, diasProporcionalesBase - tomados);
+  const montoCompleto = Math.round(((spi / 30) * diasPendientes) * 100) / 100;
+  const montoProporcional = Math.round(((spi / 30) * diasProporcionales) * 100) / 100;
+  const subtotal = Math.round((montoCompleto + montoProporcional) * 100) / 100;
 
   return {
     diasPendientes,
-    subtotal: Math.round(subtotal * 100) / 100,
+    diasProporcionalesGenerados,
+    diasDuodecimasTomadas: Math.round(tomados * 100) / 100,
+    diasProporcionales: Math.round(diasProporcionales * 100) / 100,
+    escalaAnual,
+    montoCompleto,
+    montoProporcional,
+    subtotal,
   };
 }
 
@@ -376,6 +522,8 @@ export function calcularBeneficios(input: BenefitsCalculationInput): BenefitsCal
   const validation = validateBenefitsInput(input);
   if (!validation.valid) throw new Error(validation.message || INVALID_BENEFITS_INPUT_MESSAGE);
 
+  const canonicalMotivo = normalizeBenefitsMotivo(input.motivo) ?? input.motivo;
+
   // Parsear fechas
   const fechaIngreso = parseFecha(input.fechaIngreso);
   const fechaRetiro = parseFecha(input.fechaRetiro);
@@ -400,38 +548,148 @@ export function calcularBeneficios(input: BenefitsCalculationInput): BenefitsCal
     tiempoServicio.anos,
     tiempoServicio.meses,
     tiempoServicio.dias,
-    tiempoServicio.totalDiasComerciales
+    tiempoServicio.totalDiasComerciales,
+    canonicalMotivo,
+    input.quinqueniosPagados ?? 0
   );
   avisos.push(...indemnizacionData.avisos);
 
-  const desahucioData = calcularDesahucio(spi, input.motivo);
+  const desahucioData = calcularDesahucio(spi, canonicalMotivo);
 
-  const aguinaldoData = calcularAguinaldo(spi, fechaIngreso, fechaRetiro, tiempoServicio.totalDiasComerciales);
+  const aguinaldoData = calcularAguinaldo(
+    spi,
+    fechaIngreso,
+    fechaRetiro,
+    input.mesesAguinaldoDuodecimas,
+    input.diasAguinaldoDuodecimas
+  );
   avisos.push(...aguinaldoData.avisos);
 
-  const vacacionesData = calcularVacaciones(spi, input.diasVacacionesPendientes);
+  const vacacionesData = calcularVacaciones(
+    spi,
+    tiempoServicio.totalDiasComerciales,
+    input.diasVacacionesPendientes,
+    input.mesesVacacionesDuodecimas,
+    input.diasVacacionesDuodecimas,
+    input.diasVacacionesDuodecimasTomadas ?? 0
+  );
+  const diasSueldoPendientePago = input.diasSueldoPendientePago ?? 0;
+  const sueldosDevengados = {
+    diasPendientes: diasSueldoPendientePago,
+    subtotal: Math.round((spi / 30 * diasSueldoPendientePago) * 100) / 100,
+  };
+  const mesesPrima = input.mesesPrima ?? 0;
+  const diasPrima = input.diasPrima ?? 0;
+  const primaAnual = {
+    meses: mesesPrima,
+    dias: diasPrima,
+    montoDeclarado: Math.round((input.primaLegal ?? 0) * 100) / 100,
+    subtotal: Math.round((spi * mesesPrima / 12 + spi * diasPrima / 360 + (input.primaLegal ?? 0)) * 100) / 100,
+  };
+  const otrosConceptos = Math.round((input.otrosConceptos ?? 0) * 100) / 100;
+  const deducciones = Math.round((input.deducciones ?? 0) * 100) / 100;
 
-  // Calcular total
-  const totalFiniquito = Math.round((
+  const subtotalBeneficios = Math.round((
     indemnizacionData.subtotal
     + desahucioData.subtotal
     + aguinaldoData.subtotal
     + vacacionesData.subtotal
+    + sueldosDevengados.subtotal
+    + primaAnual.subtotal
+    + otrosConceptos
   ) * 100) / 100;
+  const subtotalNeto = Math.round((subtotalBeneficios - deducciones) * 100) / 100;
+  const fechaPago = input.fechaPago ? parseFecha(input.fechaPago) : null;
+  const diasHastaPago = fechaPago
+    ? Math.floor((Date.UTC(fechaPago.getFullYear(), fechaPago.getMonth(), fechaPago.getDate())
+      - Date.UTC(fechaRetiro.getFullYear(), fechaRetiro.getMonth(), fechaRetiro.getDate())) / 86_400_000)
+    : null;
+  const hayMora = input.plazoCumplido === false || (diasHastaPago !== null && diasHastaPago > 15);
+  const tieneUfv = Boolean(input.ufvRetiro && input.ufvPago);
+  const factorUfv = hayMora && tieneUfv ? (input.ufvPago as number) / (input.ufvRetiro as number) : 1;
+  const montoActualizado = Math.round(subtotalNeto * factorUfv * 100) / 100;
+  const multaTreintaPorciento = hayMora ? Math.round(montoActualizado * 0.3 * 100) / 100 : 0;
+  const totalFiniquito = Math.round((montoActualizado + multaTreintaPorciento) * 100) / 100;
+  if (hayMora && !tieneUfv) {
+    avisos.push('Se detectó mora superior a 15 días, pero no se actualizó por UFV porque faltan los valores UFV de retiro y pago.');
+  }
+
+  const datosGenerales = {
+    razonSocial: input.datosGenerales?.razonSocial ?? input.razonSocial ?? '',
+    actividadEconomica: input.datosGenerales?.actividadEconomica ?? input.actividadEconomica ?? '',
+    domicilioEmpresa: input.datosGenerales?.domicilioEmpresa ?? input.domicilioEmpresa ?? '',
+    nombreTrabajador: input.datosGenerales?.nombreTrabajador ?? input.nombreTrabajador ?? '',
+    ci: input.datosGenerales?.ci ?? input.ci ?? '',
+    edad: input.datosGenerales?.edad ?? input.edad,
+    estadoCivil: input.datosGenerales?.estadoCivil ?? input.estadoCivil ?? '',
+    profesion: input.datosGenerales?.profesion ?? input.profesion ?? '',
+    fechaIngreso: input.fechaIngreso,
+    fechaRetiro: input.fechaRetiro,
+    motivo: canonicalMotivo,
+  };
+  const spiRedondeado = Math.round(spi * 100) / 100;
 
   return {
+    estado: 'exitoso',
+    datosGenerales,
+    liquidacionPromedioIndemnizable: {
+      salarioMes1: input.salarioMes1,
+      salarioMes2: input.salarioMes2,
+      salarioMes3: input.salarioMes3,
+      sumatoria: Math.round(remuneraciones.sumatoria * 100) / 100,
+      promedioIndemnizable: spiRedondeado,
+    },
+    calculoAntiguedad: {
+      anios: tiempoServicio.anos,
+      meses: tiempoServicio.meses,
+      dias: tiempoServicio.dias,
+    },
+    basesSalariales: {
+      spi: spiRedondeado,
+      baseAguinaldo: spiRedondeado,
+      baseVacacion: spiRedondeado,
+    },
+    desgloseBeneficios: {
+      indemnizacion: indemnizacionData.subtotal,
+      desahucio: desahucioData.subtotal,
+      aguinaldoProporcional: aguinaldoData.subtotal,
+      vacacionesPendientes: vacacionesData.subtotal,
+      sueldosDevengados: sueldosDevengados.subtotal,
+      primaAnual: primaAnual.subtotal,
+      otrosConceptos,
+      deducciones,
+    },
+    totalLiquidoPagable: totalFiniquito,
+    observacionesLegales: [
+      'Estimación orientativa, no sustituye la revisión de antecedentes y normativa aplicable.',
+      'Se excluye el preaviso como condición o atenuante para el desahucio, conforme al criterio indicado de la SC 0009/2017.',
+      ...avisos,
+    ],
+    trabajador: datosGenerales.nombreTrabajador || undefined,
     motivo: input.motivo,
     fechaIngreso: input.fechaIngreso,
     fechaRetiro: input.fechaRetiro,
     tiempoServicio,
     remuneraciones,
-    spi: Math.round(spi * 100) / 100,
+    spi: spiRedondeado,
     salarioDiario: Math.round((spi / 30) * 100) / 100,
     salarioDiarioComercial: Math.round((spi / 360) * 100) / 100,
     indemnizacion: indemnizacionData,
     desahucio: desahucioData,
     aguinaldo: aguinaldoData,
     vacaciones: vacacionesData,
+    sueldosDevengados,
+    primaAnual,
+    otrosConceptos,
+    subtotalBeneficios,
+    deducciones,
+    actualizacionUfv: {
+      aplica: hayMora && tieneUfv,
+      ufvRetiro: tieneUfv ? input.ufvRetiro as number : null,
+      ufvPago: tieneUfv ? input.ufvPago as number : null,
+      montoActualizado,
+    },
+    multaTreintaPorciento,
     totalFiniquito,
     totalEnLetras: numberToWords(totalFiniquito),
     requiereValidacion: avisos.length > 0,
@@ -440,9 +698,36 @@ export function calcularBeneficios(input: BenefitsCalculationInput): BenefitsCal
 }
 
 /**
- * Genera el informe formateado
+ * Genera el informe formateado como tabla de resultados directos para documentos
  */
 export function generarInforme(output: BenefitsCalculationOutput): string {
+  const linea = '+--------------------------------------------------+-----------------------+';
+  const fila = (concepto: string, monto: number): string =>
+    `| ${concepto.padEnd(48)} | ${monto.toFixed(2).padStart(21)} |`;
+
+  return [
+    linea,
+    '| CONCEPTO / RUBRO ESTIMADO                        | IMPORTE ESTIMADO (BS) |',
+    linea,
+    fila('1. Indemnización por Tiempo de Servicios', output.indemnizacion.subtotal),
+    fila('2. Desahucio (Tres sueldos por despido)', output.desahucio.subtotal),
+    fila('3. Aguinaldo Proporcional de Navidad', output.aguinaldo.subtotal),
+    fila('4. Compensación de Vacaciones No Gozadas', output.vacaciones.subtotal),
+    fila('5. Sueldos devengados pendientes', output.sueldosDevengados.subtotal),
+    fila('6. Prima legal declarada', output.primaAnual.montoDeclarado),
+    linea,
+    fila('Subtotal de beneficios', output.subtotalBeneficios),
+    fila('Deducciones', output.deducciones),
+    fila('TOTAL LÍQUIDO ESTIMADO (No oficial)', output.totalFiniquito),
+    linea,
+    '',
+    `Son: ${output.totalEnLetras}.`,
+    '',
+    'Nota: Estimación orientativa no vinculante según datos declarados.',
+  ].join('\n');
+}
+
+export function generarInformeDetallado(output: BenefitsCalculationOutput): string {
   const linea = '='.repeat(80);
 
   let informe = `
@@ -487,9 +772,19 @@ D. AGUINALDO PROPORCIONAL DE NAVIDAD (según el motor implementado)
    SUBTOTAL AGUINALDO: ${output.aguinaldo.subtotal.toFixed(2)} BS.
 
 E. VACACIONES PENDIENTES NO GOZADAS (según los días declarados y el motor implementado)
-   - Días computados: ${output.vacaciones.diasPendientes} días adeudados.
-   - Cálculo: (${output.spi.toFixed(2)} / 30) × ${output.vacaciones.diasPendientes} = ${output.vacaciones.subtotal.toFixed(2)} BS.
+   - Días completos adicionales declarados: ${output.vacaciones.diasPendientes}.
+   - Días proporcionales del ciclo actual: ${output.vacaciones.diasProporcionales.toFixed(2)} (escala de ${output.vacaciones.escalaAnual} días/año).
+   - Cálculo: (${output.spi.toFixed(2)} / 30) × (${output.vacaciones.diasPendientes} + ${output.vacaciones.diasProporcionales.toFixed(2)}) = ${output.vacaciones.subtotal.toFixed(2)} BS.
    SUBTOTAL VACACIONES: ${output.vacaciones.subtotal.toFixed(2)} BS.
+
+F. SUELDOS DEVENGADOS, PRIMA Y OTROS CONCEPTOS
+   - Sueldos devengados: (${output.spi.toFixed(2)} / 30) × ${output.sueldosDevengados.diasPendientes} días = ${output.sueldosDevengados.subtotal.toFixed(2)} BS.
+   - Prima legal declarada: ${output.primaAnual.montoDeclarado.toFixed(2)} BS.
+
+G. DEDUCCIONES Y TOTAL
+   - Subtotal de beneficios: ${output.subtotalBeneficios.toFixed(2)} BS.
+   - Deducciones declaradas: ${output.deducciones.toFixed(2)} BS.
+   - Total líquido pagable: ${output.totalFiniquito.toFixed(2)} BS.
 
 ${'-'.repeat(80)}
 3. RESUMEN REFERENCIAL DE CONCEPTOS ESTIMADOS
@@ -502,9 +797,12 @@ ${'-'.repeat(80)}
 | 2. Desahucio (Tres sueldos por despido)          | ${output.desahucio.subtotal.toFixed(2).padStart(20)}  |
 | 3. Aguinaldo Proporcional de Navidad             | ${output.aguinaldo.subtotal.toFixed(2).padStart(20)}  |
 | 4. Compensación de Vacaciones No Gozadas         | ${output.vacaciones.subtotal.toFixed(2).padStart(20)}  |
-| 5. Otros conceptos (no calculados ni incluidos)  |                    --  |
+| 5. Sueldos devengados pendientes                 | ${output.sueldosDevengados.subtotal.toFixed(2).padStart(20)}  |
+| 6. Prima legal declarada                         | ${output.primaAnual.montoDeclarado.toFixed(2).padStart(20)}  |
 +--------------------------------------------------+-----------------------+
-| TOTAL ESTIMADO (No es liquidación oficial)       | ${output.totalFiniquito.toFixed(2).padStart(20)}  |
+| Subtotal de beneficios                           | ${output.subtotalBeneficios.toFixed(2).padStart(20)}  |
+| Deducciones                                      | ${output.deducciones.toFixed(2).padStart(20)}  |
+| TOTAL LÍQUIDO ESTIMADO (No oficial)              | ${output.totalFiniquito.toFixed(2).padStart(20)}  |
 +--------------------------------------------------+-----------------------+
 
 Son: ${output.totalEnLetras}.

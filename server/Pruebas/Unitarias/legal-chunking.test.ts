@@ -1,6 +1,36 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chunkArticle, extractLegalArticles, MAX_TOKENS, OVERLAP_TOKENS } from '../../services/textChunkerService.js';
+import { chunkArticle, extractLegalArticles, filterLaborRelevantArticle, isLaborRelevant, MAX_TOKENS, OVERLAP_TOKENS } from '../../services/textChunkerService.js';
+
+test('filtra artículos de leyes complementarias por pertinencia laboral', () => {
+  assert.equal(
+    isLaborRelevant('Se prohíbe toda forma de violencia física contra niñas, niños y adolescentes.'),
+    false
+  );
+  assert.equal(
+    isLaborRelevant('Se prohíbe el trabajo de niñas, niños y adolescentes en actividades peligrosas.'),
+    true
+  );
+  assert.equal(
+    isLaborRelevant('El empleador pagará el salario y beneficios sociales que correspondan.'),
+    true
+  );
+  assert.equal(isLaborRelevant('El trabajador social realizará la evaluación familiar.'), false);
+  assert.equal(isLaborRelevant('La ley protege la maternidad y promueve la lactancia materna.'), false);
+  assert.equal(isLaborRelevant('El Salario Dominical se define como un incentivo diferenciado del haber básico.'), true);
+});
+
+test('conserva solo los párrafos laborales dentro de un artículo mixto', () => {
+  const filtered = filterLaborRelevantArticle({
+    number: 10,
+    title: 'Artículo 10: Protección de niñas y niños',
+    text: 'Se prohíbe toda forma de violencia física contra niñas, niños y adolescentes.\nEl trabajo infantil en actividades peligrosas queda prohibido.',
+    hierarchy: [],
+  });
+
+  assert.ok(filtered);
+  assert.equal(filtered.text, 'El trabajo infantil en actividades peligrosas queda prohibido.');
+});
 
 test('RF08: conserva preámbulo, capítulos, numeración y contenido de artículos', () => {
   const articles = extractLegalArticles(

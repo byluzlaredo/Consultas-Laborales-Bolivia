@@ -1,22 +1,18 @@
 import { useRef, useState } from 'react';
 import { FileText, UploadCloud } from 'lucide-react';
 
-type NormaTipo = 'Ley' | 'Decreto Supremo' | 'Resolución Ministerial';
+type NormaTipo = 'Ley' | 'Decreto Supremo' | 'Resolución Ministerial' | 'Código' | 'Decreto Ley' | 'Jurisprudencia' | 'Instructivo';
 
 interface MetadataForm {
   titulo: string;
   tipo: NormaTipo;
   numero: string;
-  fuente: string;
-  fechaPublicacion: string;
 }
 
 const initialForm: MetadataForm = {
   titulo: '',
   tipo: 'Ley',
   numero: '',
-  fuente: '',
-  fechaPublicacion: '',
 };
 
 export default function DocumentUploader(): JSX.Element {
@@ -59,7 +55,7 @@ export default function DocumentUploader(): JSX.Element {
       return;
     }
 
-    if (!form.titulo || !form.numero || !form.fuente || !form.fechaPublicacion) {
+    if (!form.titulo.trim() || !form.numero.trim()) {
       setError('Complete todos los metadatos obligatorios');
       return;
     }
@@ -69,8 +65,8 @@ export default function DocumentUploader(): JSX.Element {
     formData.append('titulo', form.titulo);
     formData.append('tipo', form.tipo);
     formData.append('numero', form.numero);
-    formData.append('fuente', form.fuente);
-    formData.append('fecha_publicacion', form.fechaPublicacion);
+    formData.append('fuente', `PDF cargado por administración: ${file.name}`);
+    formData.append('fecha_publicacion', new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/La_Paz' }).format(new Date()));
 
     const token = localStorage.getItem('clb_token');
 
@@ -87,7 +83,7 @@ export default function DocumentUploader(): JSX.Element {
         throw new Error(data.message || 'Error al cargar la normativa');
       }
 
-      setSuccess('Documento cargado exitosamente. Pendiente de procesamiento.');
+      setSuccess('Normativa creada como activa y PDF subido a Storage. Pendiente de procesamiento.');
       setFile(null);
       setForm(initialForm);
       if (inputRef.current) {
@@ -179,6 +175,10 @@ export default function DocumentUploader(): JSX.Element {
                 <option value="Ley">Ley</option>
                 <option value="Decreto Supremo">Decreto Supremo</option>
                 <option value="Resolución Ministerial">Resolución Ministerial</option>
+                <option value="Código">Código</option>
+                <option value="Decreto Ley">Decreto Ley</option>
+                <option value="Jurisprudencia">Jurisprudencia</option>
+                <option value="Instructivo">Instructivo</option>
               </select>
             </div>
 
@@ -194,29 +194,6 @@ export default function DocumentUploader(): JSX.Element {
               />
             </div>
 
-            <div className="md:col-span-2">
-              <label htmlFor="fuente" className="mb-2 block text-sm font-medium text-slate-700">Fuente</label>
-              <input
-                id="fuente"
-                value={form.fuente}
-                onChange={(e) => setForm((prev) => ({ ...prev, fuente: e.target.value }))}
-                className="input-field"
-                placeholder="Ej. Gaceta Oficial del Estado Plurinacional de Bolivia"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="fechaPublicacion" className="mb-2 block text-sm font-medium text-slate-700">Fecha de Publicación</label>
-              <input
-                id="fechaPublicacion"
-                type="date"
-                value={form.fechaPublicacion}
-                onChange={(e) => setForm((prev) => ({ ...prev, fechaPublicacion: e.target.value }))}
-                className="input-field"
-                required
-              />
-            </div>
           </div>
 
           {error && (

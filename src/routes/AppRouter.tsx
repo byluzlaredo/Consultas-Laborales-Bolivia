@@ -7,6 +7,7 @@ import AISettingsPage from '../pages/admin/AISettingsPage';
 import DashboardPage from '../pages/admin/DashboardPage';
 import UsersManagementPage from '../pages/admin/UsersManagementPage';
 import NormativaManagementPage from '../pages/admin/NormativaManagementPage';
+import NormativaEditPage from '../pages/admin/NormativaEditPage';
 import ChatPage from '../pages/user/ChatPage';
 import DocumentGeneratorPage from '../pages/user/DocumentGeneratorPage';
 import BenefitsCalculatorPage from '../pages/user/BenefitsCalculatorPage';
@@ -57,8 +58,12 @@ function AdminPage(): JSX.Element {
     content = <UsersManagementPage />;
   } else if (location.pathname === '/admin/normativa') {
     content = <NormativaManagementPage />;
-  } else {
+  } else if (location.pathname === '/admin/normativa/nueva') {
     content = <DocumentUploader />;
+  } else if (location.pathname === '/admin/normativa/modificar') {
+    content = <NormativaEditPage />;
+  } else {
+    content = <NormativaManagementPage />;
   }
 
   return (
@@ -76,7 +81,14 @@ function AdminSettingsPage(): JSX.Element {
 }
 
 function UserLayout({ children }: { children: JSX.Element }): JSX.Element {
-  return <div className="min-h-screen bg-[#F8F9FA]"><NavbarUser />{children}</div>;
+  const location = useLocation();
+  const isChatPage = location.pathname === '/chat';
+  return (
+    <div className={`${isChatPage ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-screen'} bg-[#F8F9FA]`}>
+      <NavbarUser />
+      {children}
+    </div>
+  );
 }
 
 export function AppRouter(): JSX.Element {
@@ -161,6 +173,24 @@ export function AppRouter(): JSX.Element {
 
       <Route
         path="/admin/normativa"
+        element={
+          <AdminRoute>
+            <AdminPage />
+          </AdminRoute>
+        }
+      />
+
+      <Route
+        path="/admin/normativa/nueva"
+        element={
+          <AdminRoute>
+            <AdminPage />
+          </AdminRoute>
+        }
+      />
+
+      <Route
+        path="/admin/normativa/modificar"
         element={
           <AdminRoute>
             <AdminPage />

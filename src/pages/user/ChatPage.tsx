@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, Copy, Download, MessageCircle, Plus, RefreshCw } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -16,6 +16,94 @@ interface Citation {
   version?: string | null;
   fuente?: string;
   fecha?: string | null;
+  id_documento?: string;
+  id_normativa?: string;
+  pagina?: number | null;
+}
+
+function formatCitationReference(citation: Citation): {
+  normLabel: string;
+  subjectLabel: string;
+  articleLabel: string;
+  fileName: string;
+} {
+  const rawTitle = (citation.normativa || '').trim();
+  const rawNumero = (citation.numero || '').trim();
+  const rawTipo = (citation.tipo || '').trim();
+  const rawArticulo = (citation.articulo || '').trim();
+
+  let normLabel = '';
+  let subjectLabel = '';
+
+  const dsMatch = rawTitle.match(/^(?:DS|Decreto Supremo)\s*(\d+)\s*(.*)$/i);
+  const dlMatch = rawTitle.match(/^(?:DL|Decreto Ley)\s*(\d+)\s*(.*)$/i);
+  const rmMatch = rawTitle.match(/^RM\s*(\d+)\s+(\d{4})\s*(.*)$/i);
+  const scpMatch = rawTitle.match(/^SCP\s*(\d+)\s+(\d{4})(?:\s+([A-Z0-9]+))?\s*(.*)$/i);
+  const autoMatch = rawTitle.match(/^Auto Supremo\s*(\d+)\s+(\d{4})\s*(.*)$/i);
+  const instMatch = rawTitle.match(/^Instructivo\s+([A-Z]+)\s+(\d+)\s+(\d{4})\s*(.*)$/i);
+  const leyMatch = rawTitle.match(/^Ley\s+(\d+)\s*(.*)$/i);
+
+  if (dsMatch) {
+    normLabel = `Decreto Supremo N° ${dsMatch[1]}`;
+    subjectLabel = dsMatch[2].trim();
+  } else if (dlMatch) {
+    normLabel = `Decreto Ley N° ${dlMatch[1]}`;
+    subjectLabel = dlMatch[2].trim();
+  } else if (rmMatch) {
+    normLabel = `Resolución Ministerial N° ${rmMatch[1]}/${rmMatch[2]}`;
+    subjectLabel = rmMatch[3].trim();
+  } else if (scpMatch) {
+    const sala = scpMatch[3] ? `-${scpMatch[3]}` : '';
+    normLabel = `Sentencia Constitucional Plurinacional N° ${scpMatch[1]}/${scpMatch[2]}${sala}`;
+    subjectLabel = scpMatch[4].trim();
+  } else if (autoMatch) {
+    normLabel = `Auto Supremo N° ${autoMatch[1]}/${autoMatch[2]}`;
+    subjectLabel = autoMatch[3].trim();
+  } else if (instMatch) {
+    normLabel = `Instructivo ${instMatch[1]} N° ${instMatch[2]}/${instMatch[3]}`;
+    subjectLabel = instMatch[4].trim();
+  } else if (leyMatch) {
+    if (leyMatch[1] === '19441218') {
+      normLabel = 'Ley de 18 de diciembre de 1944';
+      subjectLabel = leyMatch[2].trim() || 'Aguinaldo de Navidad';
+    } else {
+      normLabel = `Ley N° ${leyMatch[1]}`;
+      subjectLabel = leyMatch[2].trim();
+    }
+  } else if (/Constitucion Politica del Estado/i.test(rawTitle)) {
+    normLabel = 'Constitución Política del Estado (CPE)';
+  } else if (/Ley General del Trabajo/i.test(rawTitle)) {
+    normLabel = 'Ley General del Trabajo (LGT)';
+    subjectLabel = 'Ley de 8 de diciembre de 1942';
+  } else if (/Codigo de Seguridad Social/i.test(rawTitle)) {
+    normLabel = 'Código de Seguridad Social';
+    subjectLabel = 'Ley de 14 de diciembre de 1956';
+  } else {
+    const cleanNum = !/normativa laboral boliviana/i.test(rawNumero) ? rawNumero : '';
+    if (rawTipo && cleanNum && !rawTitle.toLowerCase().includes(cleanNum.toLowerCase())) {
+      normLabel = `${rawTipo} ${/^\d/.test(cleanNum) ? `N° ${cleanNum}` : cleanNum}`;
+      subjectLabel = rawTitle;
+    } else {
+      normLabel = rawTitle || `${rawTipo} ${cleanNum}`.trim() || 'Normativa laboral';
+    }
+  }
+
+  const articleLabel = rawArticulo && !/^texto normativo$/i.test(rawArticulo)
+    ? rawArticulo
+    : 'Disposición general';
+
+  const safeFile = `${normLabel}${subjectLabel ? `_${subjectLabel}` : ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'normativa_laboral';
+
+  return {
+    normLabel,
+    subjectLabel,
+    articleLabel,
+    fileName: `${safeFile}.pdf`,
+  };
 }
 
 interface ChatResponse {
@@ -80,13 +168,15 @@ export default function ChatPage(): JSX.Element {
   const [messages, setMessages] = useState<Message[]>([]);
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [activeChatId, setActiveChatId] = useState<number | null>(null);
+  const [isChatListOpen, setIsChatListOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [error, setError] = useState('');
   const [copiedMessage, setCopiedMessage] = useState<number | null>(null);
   const submitLock = useRef(false);
   const pendingRequest = useRef<{ question: string; id: string } | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLElement | null>(null);
+  const lastMessageRef = useRef<HTMLElement | null>(null);
 
   const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
@@ -98,8 +188,13 @@ export default function ChatPage(): JSX.Element {
   };
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, isLoading]);
+    const container = messagesContainerRef.current;
+    const lastMessage = lastMessageRef.current;
+    if (container && lastMessage) {
+      const targetTop = Math.max(0, lastMessage.offsetTop - container.offsetTop - 16);
+      container.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }, [messages]);
 
   const copyMessage = async (content: string, index: number): Promise<void> => {
     try {
@@ -119,6 +214,51 @@ export default function ChatPage(): JSX.Element {
     link.download = `respuesta-legal-${index + 1}.txt`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleCitationDocument = async (citation: Citation, download: boolean): Promise<void> => {
+    // Abrir la pestaña de inmediato (dentro del clic) para que el navegador no la bloquee.
+    const viewer = download ? null : window.open('', '_blank');
+    try {
+      setError('');
+      const params = new URLSearchParams();
+      if (citation.id_documento) params.set('idDocumento', citation.id_documento);
+      if (citation.id_normativa) params.set('idNormativa', citation.id_normativa);
+      if (citation.normativa) params.set('normativa', citation.normativa);
+      if (citation.numero) params.set('numero', citation.numero);
+      if (citation.articulo) params.set('articulo', citation.articulo);
+      if (citation.pagina) params.set('pagina', String(citation.pagina));
+      if (download) params.set('download', '1');
+
+      const response = await fetch(`/api/normativa/documento/archivo?${params.toString()}`, {
+        headers: authHeaders,
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || 'No se pudo obtener el documento normativo.');
+      }
+      const page = Number(response.headers.get('X-Pdf-Page')) || null;
+      const blob = await response.blob();
+      const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+      const url = URL.createObjectURL(pdfBlob);
+      const { fileName } = formatCitationReference(citation);
+
+      if (download) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+      } else {
+        const target = page ? `${url}#page=${page}` : url;
+        if (viewer) viewer.location.href = target;
+        else window.open(target, '_blank');
+        window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+      }
+    } catch (docError) {
+      viewer?.close();
+      setError(docError instanceof Error ? docError.message : 'No se pudo abrir el documento normativo.');
+    }
   };
 
   const openChat = async (chatId: number): Promise<void> => {
@@ -232,28 +372,61 @@ export default function ChatPage(): JSX.Element {
   };
 
   return (
-    <main className="min-h-screen bg-[#F8F9FA] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-7xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-soft lg:flex-row">
-        <aside className="border-b border-slate-200 bg-[#F8F9FA] p-4 lg:w-72 lg:border-b-0 lg:border-r sm:p-6">
-          <div className="flex items-center justify-between gap-3"><h2 className="font-bold text-[#1F4E34]">Tus conversaciones</h2><button type="button" onClick={startNewChat} className="rounded-xl bg-[#1F4E34] p-2 text-white" title="Nueva conversación"><Plus size={17} /></button></div>
-          <button type="button" onClick={startNewChat} className="mt-4 flex w-full items-center gap-2 rounded-xl border border-[#1F4E34]/20 bg-white px-3 py-2 text-left text-sm font-semibold text-[#1F4E34]"><Plus size={16} />Nueva conversación</button>
-          <div className="mt-4 max-h-64 space-y-2 overflow-y-auto lg:max-h-[calc(100vh-15rem)]">
+    <main className="flex min-h-0 flex-1 flex-col bg-[#F8F9FA] px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
+      <div className="relative mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft sm:rounded-[28px] lg:flex-row">
+        <aside id="chat-history-list" className={`flex shrink-0 flex-col overflow-hidden border-b border-slate-200 bg-[#F8F9FA] transition-[height,width] duration-200 lg:min-h-0 lg:border-b-0 lg:border-r ${
+          isChatListOpen
+            ? 'absolute inset-x-0 top-0 z-30 max-h-[65dvh] rounded-t-2xl p-3 shadow-lg sm:p-5 lg:static lg:max-h-none lg:rounded-none lg:shadow-none lg:w-72'
+            : 'hidden p-2 lg:static lg:flex lg:h-auto lg:w-[72px]'
+        }`}>
+          <div className={`flex shrink-0 items-center gap-3 ${isChatListOpen ? 'justify-between' : 'justify-between lg:flex-col'}`}>
+            {isChatListOpen ? (
+              <button type="button" onClick={() => setIsChatListOpen(false)} className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-white hover:text-[#1F4E34]" aria-label="Ocultar conversaciones" aria-expanded="true" aria-controls="chat-history-list">
+                <PanelLeftClose size={19} />
+              </button>
+            ) : (
+              <>
+                <img src="/Imagenes/logosinnombre.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
+                <button type="button" onClick={() => setIsChatListOpen(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-white hover:text-[#1F4E34]" aria-label="Mostrar conversaciones" aria-expanded="false" aria-controls="chat-history-list">
+                  <PanelLeftOpen size={19} />
+                </button>
+              </>
+            )}
+          </div>
+          {isChatListOpen && (
+            <>
+              <button type="button" onClick={startNewChat} className="mt-4 flex w-full shrink-0 items-center gap-2 rounded-xl border border-[#1F4E34]/15 bg-white px-3 py-2.5 text-left text-sm font-semibold text-[#1F4E34] transition hover:bg-[#1F4E34]/5"><Plus size={17} />Nueva conversación</button>
+              <h2 className="mt-6 px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Recientes</h2>
+            </>
+          )}
+          {isChatListOpen && <div className="mt-2 min-h-0 space-y-2 overflow-y-auto overscroll-contain lg:flex-1">
             {chats.map((chat) => <button type="button" key={chat.id} onClick={() => void openChat(chat.id)} className={`w-full rounded-xl px-3 py-3 text-left ${activeChatId === chat.id ? 'bg-[#1F4E34] text-white' : 'bg-white text-slate-700 hover:bg-[#1F4E34]/10'}`}><p className="truncate text-sm font-semibold">{chat.title}</p><p className={`mt-1 text-xs ${activeChatId === chat.id ? 'text-white/70' : 'text-slate-500'}`}>{chat.messageCount} {chat.messageCount === 1 ? 'intercambio' : 'intercambios'}</p></button>)}
             {!chats.length && <p className="rounded-xl bg-white p-3 text-xs text-slate-500">Todavía no tienes conversaciones.</p>}
-          </div>
+          </div>}
         </aside>
-        <section className="flex min-w-0 flex-1 flex-col">
-        <header className="border-b border-slate-200 p-6 sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#C49A45]">Usuario General</p><h1 className="mt-3 text-3xl font-bold text-[#1F4E34]">Consulta laboral</h1><p className="mt-2 text-slate-600">Pregunta sobre legislación laboral boliviana cargada en el sistema.</p></div><Link to="/history" className="rounded-xl border border-[#1F4E34] px-4 py-2 text-sm font-semibold text-[#1F4E34]">Historial</Link></div>
+        {isChatListOpen && <button type="button" className="absolute inset-0 z-20 bg-slate-900/20 lg:hidden" onClick={() => setIsChatListOpen(false)} aria-label="Cerrar lista de conversaciones" />}
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="shrink-0 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <button type="button" onClick={() => setIsChatListOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-[#1F4E34]/5 hover:text-[#1F4E34] lg:hidden" aria-label="Mostrar conversaciones" aria-expanded={isChatListOpen} aria-controls="chat-history-list"><PanelLeftOpen size={19} /></button>
+              <div className="min-w-0"><h1 className="text-xl font-bold text-[#1F4E34] sm:text-2xl">Consulta laboral</h1><p className="mt-1 hidden text-sm text-slate-600 sm:block">Pregunta sobre legislación laboral boliviana cargada en el sistema.</p></div>
+            </div>
+            <Link to="/history" className="shrink-0 rounded-xl border border-[#1F4E34]/30 px-3 py-2 text-xs font-semibold text-[#1F4E34] transition hover:bg-[#1F4E34]/5 sm:text-sm">Historial</Link>
+          </div>
         </header>
 
-          <section className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-8" aria-live="polite">
+          <section ref={messagesContainerRef} className="min-h-[180px] flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:space-y-5 sm:px-8 sm:py-6 lg:px-10 lg:py-8" aria-live="polite">
           {isLoadingHistory && <div className="flex items-center gap-2 py-12 text-sm text-slate-500"><RefreshCw size={16} className="animate-spin" />Cargando conversación...</div>}
-          {!isLoadingHistory && messages.length === 0 && <div className="py-12 text-center text-slate-500"><MessageCircle className="mx-auto mb-3 text-[#C49A45]" size={30} /><p>Escribe una consulta para iniciar una conversación.</p></div>}
+          {!isLoadingHistory && messages.length === 0 && <div className="mx-auto max-w-3xl py-12 text-center text-slate-500"><MessageCircle className="mx-auto mb-3 text-[#C49A45]" size={30} /><p>Escribe una consulta para iniciar una conversación.</p></div>}
           {messages.map((message, index) => (
-            <article key={`${message.role}-${index}`} className={`max-w-3xl rounded-2xl p-4 ${message.role === 'user' ? 'ml-auto bg-[#1F4E34] text-white' : 'bg-[#F8F9FA] text-slate-800'}`}>
+            <article
+              key={`${message.role}-${index}`}
+              ref={index === messages.length - 1 ? lastMessageRef : null}
+              className={`mx-auto w-full max-w-3xl ${message.role === 'user' ? 'flex justify-end' : ''}`}
+            >
               {message.role === 'user' ? (
-                <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
+                <p className="w-fit max-w-full whitespace-pre-wrap rounded-2xl bg-[#1F4E34] px-4 py-3 text-sm leading-6 text-white sm:px-5">{message.content}</p>
               ) : (
                 <div className="text-sm leading-relaxed text-slate-800">
                   <ReactMarkdown
@@ -302,23 +475,52 @@ export default function ChatPage(): JSX.Element {
                 <details open className="mt-4 border-t border-slate-300/70 pt-3">
                   <summary className="cursor-pointer text-sm font-semibold text-[#1F4E34]">Referencias legales ({message.citations.length})</summary>
                   <div className="mt-3 space-y-2 text-xs text-slate-600">
-                    {message.citations.filter((citation) => citation.normativa || citation.tipo || citation.numero || citation.articulo).map((citation, citationIndex) => <p key={`${citation.articulo}-${citationIndex}`}><strong>{citation.normativa}</strong> · {citation.tipo} {citation.numero} · {citation.articulo}{citation.version ? ` · Versión ${citation.version}` : ''}{citation.fuente ? ` · Fuente: ${citation.fuente}` : ''}{citation.fecha ? ` · Fecha: ${citation.fecha}` : ''}</p>)}
+                    {message.citations.filter((citation) => citation.normativa || citation.tipo || citation.numero || citation.articulo).map((citation, citationIndex) => (
+                      <p key={`${citation.articulo}-${citationIndex}`} className="flex flex-wrap items-baseline gap-x-1">
+                        <button
+                          type="button"
+                          onClick={() => void handleCitationDocument(citation, false)}
+                          title="Abrir el documento en el artículo citado"
+                          className="text-left hover:text-[#1F4E34] hover:underline"
+                        >
+                          <strong>{citation.normativa}</strong> · {citation.tipo} {citation.numero} · {citation.articulo}{citation.version ? ` · Versión ${citation.version}` : ''}{citation.fuente ? ` · Fuente: ${citation.fuente}` : ''}{citation.fecha ? ` · Fecha: ${citation.fecha}` : ''}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCitationDocument(citation, false)}
+                          aria-label="Abrir documento"
+                          title="Abrir documento"
+                          className="inline-flex translate-y-0.5 text-[#1F4E34] hover:text-[#C49A45]"
+                        >
+                          <ExternalLink size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCitationDocument(citation, true)}
+                          aria-label="Descargar PDF"
+                          title="Descargar PDF"
+                          className="inline-flex translate-y-0.5 text-[#1F4E34] hover:text-[#C49A45]"
+                        >
+                          <Download size={12} />
+                        </button>
+                      </p>
+                    ))}
                   </div>
                 </details>
               )}
             </article>
           ))}
-          {isLoading && <div className="rounded-2xl bg-[#F8F9FA] p-4 text-sm text-slate-500">Consultando la base legal...</div>}
-          <div ref={messagesEndRef} aria-hidden="true" />
+          {isLoading && <div className="mx-auto w-full max-w-3xl rounded-2xl bg-[#F8F9FA] p-4 text-sm text-slate-500">Consultando la base legal...</div>}
         </section>
 
-        <form onSubmit={submit} className="border-t border-slate-200 p-5 sm:p-8">
-          <label htmlFor="question" className="mb-2 block text-sm font-medium text-slate-700">Tu consulta de seguimiento</label>
-          <textarea id="question" maxLength={500} rows={3} value={question} disabled={isLoading} onChange={(e) => setQuestion(e.target.value)} className="input-field resize-none disabled:cursor-not-allowed disabled:opacity-70" placeholder="Ej. ¿Cuándo corresponde el pago de beneficios sociales?" />
-          <div className="mt-2 flex items-center justify-between gap-4 text-xs text-slate-500"><span>{question.length}/500</span><button type="submit" disabled={isLoading} className="btn-primary px-5 py-3 disabled:opacity-50">{isLoading ? 'Procesando...' : 'Enviar consulta'}</button></div>
-          {error && <div className="mt-4 rounded-xl border border-[#8B0000]/20 bg-[#8B0000]/5 px-4 py-3 text-sm text-[#8B0000]">{error}</div>}
+        <form onSubmit={submit} className="shrink-0 border-t border-slate-200 bg-white px-4 py-2 sm:px-8 sm:py-3">
+          <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:rounded-3xl sm:p-2">
+            <label htmlFor="question" className="sr-only">Tu consulta de seguimiento</label>
+            <textarea id="question" maxLength={500} rows={1} value={question} disabled={isLoading} onChange={(e) => setQuestion(e.target.value)} className="h-8 w-full resize-none border-0 bg-transparent p-1 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0 disabled:cursor-not-allowed disabled:opacity-70" placeholder="Escribe tu consulta laboral..." />
+            <div className="mt-1 flex items-center justify-between gap-4 border-t border-slate-100 pt-1 text-xs text-slate-500"><span>{question.length}/500</span><button type="submit" disabled={isLoading} className="btn-primary rounded-full px-5 py-1.5 disabled:opacity-50">{isLoading ? 'Procesando...' : 'Enviar consulta'}</button></div>
+          </div>
+          {error && <div className="mx-auto mt-3 max-w-3xl rounded-xl border border-[#8B0000]/20 bg-[#8B0000]/5 px-4 py-3 text-sm text-[#8B0000]">{error}</div>}
         </form>
-        <nav className="flex flex-wrap gap-3 border-t border-slate-200 p-5 sm:px-8"><Link to="/documents" className="text-sm font-semibold text-[#1F4E34]">Generar documento laboral</Link><Link to="/calculator" className="text-sm font-semibold text-[#1F4E34]">Calcular beneficios</Link></nav>
         </section>
       </div>
     </main>

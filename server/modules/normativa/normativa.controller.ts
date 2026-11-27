@@ -43,7 +43,11 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
       return;
     }
 
-    const { titulo, tipo, numero, fuente, fecha_publicacion }: UploadNormativaDto = req.body;
+    const { titulo, tipo, numero }: UploadNormativaDto = req.body;
+    const fuente = 'PDF cargado por administración';
+    const fecha_publicacion = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'America/La_Paz',
+    }).format(new Date());
     const metadataValidation = NormativaService.validateMetadata({
       titulo,
       tipo,
@@ -240,6 +244,35 @@ export const getNormativaVersionUrlController = async (req: Request, res: Respon
         ? 502
         : 404;
     res.status(status).json({ success: false, message });
+  }
+};
+
+export const getCitationPdfFileController = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const asStr = (val: unknown): string | undefined => (typeof val === 'string' && val.trim() ? val.trim() : undefined);
+    const { buffer, fileName } = await NormativaService.getCitationPdfFile({
+      idDocumento: asStr(req.query.idDocumento),
+      idNormativa: asStr(req.query.idNormativa),
+      normativa: asStr(req.query.normativa),
+      numero: asStr(req.query.numero),
+    });
+    const isDownload = req.query.download === '1' || req.query.download === 'true';
+    const requestedPage = Number(asStr(req.query.pagina));
+    const page = !isDownload
+      ? (Number.isInteger(requestedPage) && requestedPage > 0
+        ? requestedPage
+        : await NormativaService.findArticlePage(buffer, asStr(req.query.articulo)))
+      : null;
+    if (page) res.setHeader('X-Pdf-Page', String(page));
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `${isDownload ? 'attachment' : 'inline'}; filename="${fileName.replace(/"/g, '')}"`
+    );
+    res.status(200).send(buffer);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudo acceder al archivo PDF normativo';
+    res.status(404).json({ success: false, message });
   }
 };
 

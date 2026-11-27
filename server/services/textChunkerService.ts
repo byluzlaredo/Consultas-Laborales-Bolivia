@@ -31,6 +31,7 @@ export interface ChunkingResult {
   normativeId: string;
   articles: number;
   fragments: number;
+  hasLaborContent: boolean;
   estado: string;
 }
 
@@ -44,6 +45,34 @@ const normalizeText = (text: string): string =>
     .trim();
 
 const getTokens = (text: string): string[] => text.split(/\s+/).filter(Boolean);
+
+export const isLaborRelevant = (text: string): boolean => {
+  const normalized = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\btrabajador(?:es)? social(?:es)?\b/g, '');
+
+  const [title = '', ...bodyLines] = normalized.split('\n');
+  const body = bodyLines.join('\n');
+  const directTitleTerms =
+    /\b(?:trabaj(?:o|ar)|trabajador(?:es|as)?|trabajadora|laboral(?:es)?|empleador(?:es)?|empleado(?:s|as)?|empleada|empleo|salario(?:s)?|sueldo(?:s)?|aguinaldo(?:s)?|vacacion(?:es)?|jornada(?:s)?|desahucio|finiquito(?:s)?|beneficios sociales|ocupacional|prevision social|seguridad social|sindicato(?:s)?|sindical(?:es)?|huelga(?:s)?|teletrabajo|cotizacion(?:es)?|jubilacion(?:es)?|contrato(?:s)? de trabajo|relacion(?:es)? laboral(?:es)?|accidente(?:s)? de trabajo|enfermedad(?:es)? profesional(?:es)?)\b/i;
+  const childLaborTerms =
+    /\btrabaj(?:o|ar)\b.{0,100}\b(?:niñ[oa]s?|adolescentes?|infantil|asalariado|remunerado|peligroso|insalubre|forzoso|cuenta propia|empleador|familiar)\b|\b(?:niñ[oa]s?|adolescentes?|infantil|asalariado|remunerado|peligroso|insalubre|forzoso|cuenta propia|empleador)\b.{0,100}\btrabaj(?:o|ar)\b/i;
+  const workContext =
+    /\b(?:trabajador(?:es|as)?|trabajadora|empleador(?:es)?|empleado(?:s|as)?|empleada|empleo|laboral(?:es)?|ocupacional|contrato de trabajo|relacion de trabajo|relacion laboral|seguridad social|prevision social|trabajo)\b/i;
+  const wageWithEmploymentContext =
+    /\b(?:salario(?:s)?|sueldo(?:s)?|remuneracion(?:es)?|jornada(?:s)?|maternidad|lactancia|pension(?:es)?|indemnizacion(?:es)?|liquidacion(?:es)?|licencia(?:s)?)\b/i.test(body)
+    && workContext.test(body);
+  const directBodyContext =
+    /\b(?:relacion(?:es)? laborales?|contrato(?:s)? de trabajo|derechos? laborales?|seguridad social|prevision social|higiene y seguridad ocupacional|accidente(?:s)? de trabajo|enfermedad(?:es)? profesional(?:es)?|trabajo forzoso|trabajo infantil|trabajo adolescente|edad minima para trabajar|actividad(?:es)? laborales?|estabilidad laboral|acoso laboral|discriminacion laboral|beneficios sociales|jornada laboral|licencia por maternidad|salario dominical)\b/i.test(body);
+
+  return directTitleTerms.test(title)
+    || childLaborTerms.test(normalized)
+    || directBodyContext
+    || wageWithEmploymentContext
+    || /\bactividades? en el marco familiar\b|\bactividades? comunitarias familiares\b/i.test(normalized);
+};
 
 const findHierarchy = (line: string, hierarchy: string[]): string[] => {
   const titleMatch = line.match(/^T[ÍI]TULO\s+(.+)$/i);
@@ -183,6 +212,17 @@ export const chunkArticle = (article: LegalArticle): LegalChunk[] => {
   }));
 };
 
+export const filterLaborRelevantArticle = (article: LegalArticle): LegalArticle | null => {
+  const paragraphs = article.text.split(/\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
+  const relevantParagraphs = paragraphs.filter((paragraph) =>
+    isLaborRelevant(`${article.title}\n${paragraph}`)
+  );
+  if (relevantParagraphs.length === 0) {
+    return isLaborRelevant(article.title) ? article : null;
+  }
+  return { ...article, text: relevantParagraphs.join('\n') };
+};
+
 const getDocument = async (client: PoolClient, documentId: string) => {
   const result = await client.query<{
     id_documento: string;
@@ -191,8 +231,10 @@ const getDocument = async (client: PoolClient, documentId: string) => {
     storage_path: string | null;
     storage_bucket: string | null;
     es_version_actual: boolean;
+    contenido_completo: string | null;
   }>(
-    `SELECT id_documento, id_normativa, url_fuente, storage_path, storage_bucket, es_version_actual
+    `SELECT id_documento, id_normativa, url_fuente, storage_path, storage_bucket,
+            es_version_actual, contenido_completo
      FROM documento_legal
      WHERE id_documento = $1`,
     [documentId]
@@ -242,15 +284,21 @@ export const chunkLegalDocument = async (documentId: string): Promise<ChunkingRe
       throw new Error('Fallo en la extracción o fragmentación del texto normativo');
     }
 
-    const pdfData = await pdfParse(fileBuffer);
-    const fullText = normalizeText(pdfData?.text || '');
-    if (!pdfData || fullText.length === 0) {
+    const storedText = document.contenido_completo?.trim();
+    const extractedText = storedText
+      ? storedText
+      : (await pdfParse(fileBuffer))?.text || '';
+    const fullText = normalizeText(extractedText);
+    if (fullText.length === 0) {
       throw new Error('Fallo en la extracción o fragmentación del texto normativo');
     }
-    const articles = extractLegalArticles(fullText);
-    if (articles.every((article) => getTokens(article.text).length === 0)) {
+    const extractedArticles = extractLegalArticles(fullText);
+    if (extractedArticles.every((article) => getTokens(article.text).length === 0)) {
       throw new Error('Fallo en la extracción o fragmentación del texto normativo');
     }
+    const articles = extractedArticles
+      .map(filterLaborRelevantArticle)
+      .filter((article): article is LegalArticle => article !== null);
 
     await client.query('BEGIN');
     await client.query(
@@ -301,6 +349,7 @@ export const chunkLegalDocument = async (documentId: string): Promise<ChunkingRe
       normativeId,
       articles: articles.length,
       fragments,
+      hasLaborContent: fragments > 0,
       estado: 'PROCESANDO',
     };
   } catch (error) {

@@ -4,9 +4,18 @@ export const OPENAI_EMBEDDING_DIMENSIONS = Number(process.env.OPENAI_EMBEDDING_D
 interface OpenAIEmbeddingResponse {
   data?: Array<{ index: number; embedding: number[] }>;
   error?: { message?: string };
+  usage?: { prompt_tokens?: number; total_tokens?: number };
 }
 
-export const createOpenAIEmbeddings = async (texts: string[]): Promise<number[][]> => {
+export interface OpenAIEmbeddingUsage {
+  promptTokens: number | null;
+  totalTokens: number | null;
+}
+
+export const createOpenAIEmbeddings = async (
+  texts: string[],
+  onUsage?: (usage: OpenAIEmbeddingUsage) => void
+): Promise<number[][]> => {
   if (texts.length === 0) return [];
   if (!Number.isInteger(OPENAI_EMBEDDING_DIMENSIONS) || OPENAI_EMBEDDING_DIMENSIONS < 1) {
     throw new Error('OPENAI_EMBEDDING_DIMENSIONS debe ser un entero positivo.');
@@ -36,6 +45,12 @@ export const createOpenAIEmbeddings = async (texts: string[]): Promise<number[][
   if (!response.ok) {
     throw new Error(result.error?.message || `OpenAI Embeddings respondió HTTP ${response.status}`);
   }
+  const promptTokens = result.usage?.prompt_tokens;
+  const totalTokens = result.usage?.total_tokens;
+  onUsage?.({
+    promptTokens: promptTokens !== undefined && Number.isFinite(promptTokens) ? promptTokens : null,
+    totalTokens: totalTokens !== undefined && Number.isFinite(totalTokens) ? totalTokens : null,
+  });
 
   const vectors = result.data?.slice().sort((left, right) => left.index - right.index);
   if (!vectors || vectors.length !== texts.length || vectors.some((item) =>

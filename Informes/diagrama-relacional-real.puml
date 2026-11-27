@@ -103,7 +103,19 @@ entity "documento_laboral" as DocumentoLaboral {
   id_usuario : INTEGER <<FK>>
   id_tipo : INTEGER <<FK>>
   titulo : VARCHAR(255)
-  contenido : TEXT
+  ci_numero : VARCHAR(20)
+  ci_extension : VARCHAR(10)
+  nombre_solicitante : VARCHAR(150)
+  cargo_solicitante : VARCHAR(100)
+  empresa : VARCHAR(150)
+  destinatario : VARCHAR(150)
+  cargo_destinatario : VARCHAR(100)
+  ciudad : VARCHAR(50)
+  fecha_documento : DATE
+  fecha_inicio : DATE
+  fecha_fin : DATE
+  motivo : TEXT
+  monto_reclamado : DECIMAL(12,2)
   formato : VARCHAR(50)
   fecha_creacion : TIMESTAMP
 }
@@ -120,8 +132,9 @@ note as Alcance
   Incluye tablas con operaciones activas observadas en el codigo del servidor.
   Tokens de recuperacion y revocados se usan en autenticacion.
   Los calculos no se guardan como registros propios ni aparecen en el historial.
-  Si se exporta un documento laboral, ese documento y su contenido pueden
-  guardarse en documento_laboral. calculo_laboral y detalle_calculo siguen
+  Si se genera o exporta un documento laboral, los datos ingresados por el
+  usuario (CI, fechas, motivos) se guardan en documento_laboral.columnas de datos (ci, fechas, motivo, etc.)
+  para regenerar el documento dinamicamente. calculo_laboral y detalle_calculo siguen
   en el esquema inicial, pero no forman parte del modelo operativo acordado.
   respuesta incluye tokens_prompt y tokens_respuesta en el esquema,
   pero el flujo actual no los guarda; quedan NULL.

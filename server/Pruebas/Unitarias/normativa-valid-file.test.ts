@@ -50,3 +50,19 @@ test('RF06: permite exactamente 20 MB y valida fecha calendario', () => {
   assert.equal(validDate.valid, true);
   assert.equal(invalidDate.valid, false);
 });
+
+test('acepta los tipos de documento usados por códigos, jurisprudencia e instructivos', () => {
+  const types = ['Código', 'Decreto Ley', 'Jurisprudencia', 'Instructivo'] as const;
+
+  for (const tipo of types) {
+    const result = NormativaService.validateMetadata({
+      titulo: 'Documento',
+      tipo,
+      numero: '1',
+      fuente: 'PDF local',
+      fecha_publicacion: '2024-01-01',
+    });
+
+    assert.equal(result.valid, true, `Debe aceptar el tipo ${tipo}`);
+  }
+});

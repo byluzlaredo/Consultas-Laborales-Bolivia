@@ -1,0 +1,42 @@
+[
+  {
+    "id": "lgt-jornada-articulo-46",
+    "question": "Según la Ley General del Trabajo, ¿cuál es la duración máxima de la jornada efectiva diurna?",
+    "expectedSources": [
+      {
+        "normativaContains": "Ley General del Trabajo",
+        "articuloContains": "Artículo 46"
+      }
+    ],
+    "expectedAnswerPoints": [
+      "La jornada efectiva diurna no excede ocho horas por día y cuarenta y ocho por semana."
+    ],
+    "verifiedAgainst": "src/PDF/02_Ley_General_del_Trabajo.pdf"
+  },
+  {
+    "id": "segundo-aguinaldo-ds-1802",
+    "question": "¿Qué norma establece el Segundo Aguinaldo denominado Esfuerzo por Bolivia?",
+    "expectedSources": [
+      {
+        "normativaContains": "1802"
+      }
+    ],
+    "expectedAnswerPoints": [
+      "El Decreto Supremo 1802 establece el Segundo Aguinaldo denominado Esfuerzo por Bolivia."
+    ],
+    "verifiedAgainst": "src/PDF/05_Decreto_Supremo_1802.pdf"
+  },
+  {
+    "id": "vacaciones-ds-4709",
+    "question": "¿Qué decreto supremo regula el fraccionamiento y la acumulación de vacaciones?",
+    "expectedSources": [
+      {
+        "normativaContains": "4709"
+      }
+    ],
+    "expectedAnswerPoints": [
+      "El Decreto Supremo 4709 se relaciona con el fraccionamiento y la acumulación de vacaciones."
+    ],
+    "verifiedAgainst": "src/PDF/09_DS_4709_Vacaciones.pdf"
+  }
+]

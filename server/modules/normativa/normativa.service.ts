@@ -1,4 +1,7 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
+import pdfParse from 'pdf-parse';
 import { getClient, queryDb, queryDbSingle } from '../../database/index.js';
 import { SupabaseStorageService } from './supabaseStorage.service.js';
 import type {
@@ -40,7 +43,15 @@ interface VersionDb {
 }
 
 export class NormativaService {
-  static readonly allowedTypes = ['Ley', 'Decreto Supremo', 'Resolución Ministerial'];
+  static readonly allowedTypes = [
+    'Ley',
+    'Decreto Supremo',
+    'Resolución Ministerial',
+    'Código',
+    'Decreto Ley',
+    'Jurisprudencia',
+    'Instructivo',
+  ];
   static readonly allowedLegalStatuses = ['ACTIVO', 'INACTIVO', 'DEROGADA', 'MODIFICADA'];
 
   private static isLegalStatus(value: string): value is ChangeStatusDto['estado'] {
@@ -127,7 +138,7 @@ export class NormativaService {
     if (!this.allowedTypes.includes(String(data.tipo))) {
       return {
         valid: false,
-        message: 'Tipo de norma inválido. Debe ser: Ley, Decreto Supremo o Resolución Ministerial',
+        message: `Tipo de norma inválido. Debe ser uno de: ${this.allowedTypes.join(', ')}`,
       };
     }
 
@@ -182,7 +193,7 @@ export class NormativaService {
         `INSERT INTO normativa
            (id_normativa, titulo, tipo, numero, fuente, fecha_publicacion, estado,
             estado_vigencia, estado_procesamiento, actualizado_por)
-         VALUES ($1, $2, $3, $4, $5, $6, 'INACTIVO', 'INACTIVO', 'PENDIENTE', $7)`,
+         VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVO', 'ACTIVO', 'PENDIENTE', $7)`,
         [
           id_normativa,
           data.titulo.trim(),
@@ -227,13 +238,13 @@ export class NormativaService {
         numero: data.numero.trim(),
         fuente: data.fuente.trim(),
         fecha_publicacion: data.fecha_publicacion,
-        estado: 'INACTIVO',
-        estado_vigencia: 'INACTIVO',
+        estado: 'ACTIVO',
+        estado_vigencia: 'ACTIVO',
         estado_procesamiento: 'PENDIENTE',
         error_procesamiento: null,
         fecha_creacion: new Date().toISOString(),
         version: 1,
-        activa: false,
+        activa: true,
       },
       version: {
         id_version,
@@ -336,6 +347,20 @@ export class NormativaService {
           ]
         );
       }
+      if (normativa.estado_vigencia !== 'ACTIVO') {
+        await client.query(
+          `UPDATE normativa
+           SET estado = 'ACTIVO', estado_vigencia = 'ACTIVO', actualizado_por = $2
+           WHERE id_normativa = $1`,
+          [id_normativa, uploadedBy ?? null]
+        );
+        await client.query(
+          `INSERT INTO normativa_estado_historial
+             (id_normativa, estado_anterior, estado_nuevo, actualizado_por)
+           VALUES ($1, $2, 'ACTIVO', $3)`,
+          [id_normativa, normativa.estado_vigencia, uploadedBy ?? null]
+        );
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -405,7 +430,7 @@ export class NormativaService {
     if (filters.search?.trim()) {
       values.push(`%${filters.search.trim()}%`);
       const parameter = `$${values.length}`;
-      conditions.push(`(n.titulo ILIKE ${parameter} OR n.numero ILIKE ${parameter} OR n.fuente ILIKE ${parameter})`);
+      conditions.push(`(n.titulo ILIKE ${parameter} OR n.tipo ILIKE ${parameter} OR n.numero ILIKE ${parameter} OR n.fuente ILIKE ${parameter})`);
     }
     if (filters.tipo?.trim()) {
       values.push(filters.tipo.trim());
@@ -604,6 +629,144 @@ export class NormativaService {
       throw new Error('El archivo pertenece a un bucket Storage no configurado.');
     }
     return SupabaseStorageService.createSignedUrl(version.storage_path);
+  }
+
+  static async getCitationPdfFile(params: {
+    idDocumento?: string;
+    idNormativa?: string;
+    normativa?: string;
+    numero?: string;
+  }): Promise<{ buffer: Buffer; fileName: string }> {
+    const pdfDir = path.resolve('src/PDF');
+    let doc: {
+      id_documento: string;
+      nombre: string | null;
+      url_fuente: string | null;
+      storage_path: string | null;
+      storage_bucket: string | null;
+      titulo: string;
+    } | null = null;
+
+    if (params.idDocumento) {
+      doc = await queryDbSingle(
+        `SELECT d.id_documento, d.nombre, d.url_fuente, d.storage_path, d.storage_bucket, n.titulo
+         FROM documento_legal d
+         JOIN normativa n ON n.id_normativa = d.id_normativa
+         WHERE d.id_documento = $1 LIMIT 1`,
+        [params.idDocumento],
+        true
+      );
+    }
+
+    if (!doc && params.idNormativa) {
+      doc = await queryDbSingle(
+        `SELECT d.id_documento, d.nombre, d.url_fuente, d.storage_path, d.storage_bucket, n.titulo
+         FROM documento_legal d
+         JOIN normativa n ON n.id_normativa = d.id_normativa
+         WHERE d.id_normativa = $1 AND d.es_version_actual = TRUE
+         ORDER BY d.fecha_creacion DESC NULLS LAST LIMIT 1`,
+        [params.idNormativa],
+        true
+      );
+    }
+
+    if (!doc && (params.normativa || params.numero)) {
+      doc = await queryDbSingle(
+        `SELECT d.id_documento, d.nombre, d.url_fuente, d.storage_path, d.storage_bucket, n.titulo
+         FROM documento_legal d
+         JOIN normativa n ON n.id_normativa = d.id_normativa
+         WHERE d.es_version_actual = TRUE
+           AND (
+             ($1::text <> '' AND LOWER(n.titulo) = LOWER($1))
+             OR ($2::text <> '' AND LOWER(n.numero) = LOWER($2))
+             OR ($1::text <> '' AND n.titulo ILIKE '%' || $1 || '%')
+           )
+         ORDER BY d.fecha_creacion DESC NULLS LAST LIMIT 1`,
+        [params.normativa?.trim() || '', params.numero?.trim() || ''],
+        true
+      );
+    }
+
+    if (doc?.storage_path) {
+      const buffer = await SupabaseStorageService.download(doc.storage_path);
+      const safeName = (doc.nombre || `${doc.titulo}.pdf`).replace(/[^\w.\-]/g, '_');
+      return { buffer, fileName: safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf` };
+    }
+
+    const candidateNames: string[] = [];
+    if (doc?.nombre) candidateNames.push(path.basename(doc.nombre));
+    if (doc?.url_fuente && !doc.url_fuente.startsWith('supabase://')) {
+      candidateNames.push(path.basename(doc.url_fuente));
+    }
+
+    for (const candidate of candidateNames) {
+      const resolved = path.resolve(pdfDir, candidate);
+      if (resolved.startsWith(pdfDir) && resolved.toLowerCase().endsWith('.pdf')) {
+        try {
+          const buffer = await fs.readFile(resolved);
+          return { buffer, fileName: candidate };
+        } catch {
+          // try next candidate
+        }
+      }
+    }
+
+    // Fallback: match in src/PDF by title/number tokens
+    const files = (await fs.readdir(pdfDir).catch(() => [] as string[])).filter((f) =>
+      f.toLowerCase().endsWith('.pdf')
+    );
+    const searchRaw = `${doc?.titulo || ''} ${params.normativa || ''} ${params.numero || ''}`
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ');
+    const tokens = searchRaw.split(/\s+/).filter((t) => t.length >= 2 && t !== 'normativa' && t !== 'boliviana');
+    if (tokens.length > 0) {
+      let bestFile = '';
+      let bestScore = 0;
+      for (const file of files) {
+        const fileNorm = file.toLowerCase().replace(/[^a-z0-9]/g, ' ');
+        const score = tokens.reduce((acc, token) => (fileNorm.includes(token) ? acc + ( /^\d+$/.test(token) ? 3 : 1 ) : acc), 0);
+        if (score > bestScore) {
+          bestScore = score;
+          bestFile = file;
+        }
+      }
+      if (bestFile && bestScore > 0) {
+        const buffer = await fs.readFile(path.resolve(pdfDir, bestFile));
+        return { buffer, fileName: bestFile };
+      }
+    }
+
+    throw new Error('No se encontró el archivo PDF del documento normativo solicitado.');
+  }
+
+  /**
+   * Busca la página del PDF donde aparece el artículo citado (p. ej. "Artículo 13").
+   * Devuelve null si no puede determinarse.
+   */
+  static async findArticlePage(buffer: Buffer, articulo?: string): Promise<number | null> {
+    const articleNumber = String(articulo ?? '').match(/(\d{1,4})/)?.[1];
+    if (!articleNumber) return null;
+    const pages: string[] = [];
+    try {
+      await pdfParse(buffer, {
+        pagerender: async (pageData: { getTextContent: (opts?: unknown) => Promise<{ items: Array<{ str: string }> }> }) => {
+          const content = await pageData.getTextContent({ normalizeWhitespace: true });
+          const text = content.items.map((item) => item.str).join(' ');
+          pages.push(text);
+          return text;
+        },
+      });
+    } catch {
+      return null;
+    }
+    const normalize = (value: string): string => value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .toUpperCase();
+    const pattern = new RegExp(`\\bART(?:ICULO|\\.)\\s*(?:N[°ºO.]?\\s*)?${articleNumber}(?!\\d)`);
+    const index = pages.findIndex((text) => pattern.test(normalize(text)));
+    return index >= 0 ? index + 1 : null;
   }
 
   static async activateVersion(

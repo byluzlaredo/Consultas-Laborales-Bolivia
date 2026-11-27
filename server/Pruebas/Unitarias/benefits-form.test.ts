@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  averageBenefitsSalary,
   initialBenefitsForm,
   INVALID_BENEFITS_FORM_MESSAGE,
+  normalizeBenefitsForm,
   validateBenefitsFormDates,
   validateBenefitsForm,
 } from '../../../src/utils/benefitsForm';
@@ -38,19 +38,19 @@ test('rechaza fechas inexistentes y retiro anterior al ingreso', () => {
   });
 
   assert.equal(impossibleDate.ingreso, 'Ingrese una fecha de inicio válida.');
-  assert.equal(reversedDates.salida, 'La fecha de retiro debe ser posterior a la fecha de inicio.');
+  assert.equal(reversedDates.salida, 'La fecha de retiro no puede ser anterior a la fecha de inicio.');
   assert.equal(reversedDates.ingreso, 'La fecha de inicio debe ser anterior a la fecha de retiro.');
 });
 
-test('valida fechas al completar el formulario, sin esperar al envío', () => {
+test('acepta un vínculo de un día computando ambos extremos', () => {
   const errors = validateBenefitsFormDates({
     ...initialBenefitsForm,
     ingreso: '2024-12-10',
     salida: '2024-12-10',
   });
 
-  assert.equal(errors.ingreso, 'La fecha de inicio debe ser anterior a la fecha de retiro.');
-  assert.equal(errors.salida, 'La fecha de retiro debe ser posterior a la fecha de inicio.');
+  assert.equal(errors.ingreso, undefined);
+  assert.equal(errors.salida, undefined);
 });
 
 test('rechaza salarios negativos o no numéricos y admite cero días de vacaciones', () => {
@@ -70,14 +70,34 @@ test('rechaza salarios negativos o no numéricos y admite cero días de vacacion
   assert.equal(errors.diasVacaciones, undefined);
 });
 
-test('calcula el promedio de los tres salarios válidos', () => {
-  const form = {
-    ...initialBenefitsForm,
+test('completa valores nuevos faltantes de un formulario preservado por actualización en caliente', () => {
+  const staleForm = {
+    ingreso: '2023-01-01',
+    salida: '2024-01-01',
+    motivo: 'Renuncia Voluntaria',
     salario1: '3000',
-    salario2: '3300',
-    salario3: '3600',
+    salario2: '3000',
+    salario3: '3000',
+    diasVacaciones: '0',
+    diasSueldoPendientePago: '0',
   };
 
-  assert.equal(averageBenefitsSalary(form), 3300);
-  assert.equal(averageBenefitsSalary(initialBenefitsForm), null);
+  const normalized = normalizeBenefitsForm(staleForm);
+  const errors = validateBenefitsForm(staleForm);
+
+  assert.equal(normalized.primaLegal, '0');
+  assert.equal(normalized.deducciones, '0');
+  assert.equal(normalized.nombreTrabajador, '');
+  assert.deepEqual(errors, {});
+});
+
+test('restaura los valores iniciales cuando un campo llega como undefined', () => {
+  const normalized = normalizeBenefitsForm({
+    ...initialBenefitsForm,
+    primaLegal: undefined,
+    deducciones: undefined,
+  });
+
+  assert.equal(normalized.primaLegal, '0');
+  assert.equal(normalized.deducciones, '0');
 });

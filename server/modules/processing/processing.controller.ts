@@ -36,10 +36,20 @@ class ProcessingController {
       }
 
       await processClaimedLegalDocument(version.id_documento);
+      const fragments = await queryDb<{ cantidad: number }>(
+        `SELECT COUNT(*)::INTEGER AS cantidad
+         FROM fragmento_legal f
+         JOIN articulo a ON a.id_articulo = f.id_articulo
+         WHERE a.id_documento = $1`,
+        [version.id_documento],
+        true
+      );
 
       res.json({
         success: true,
-        message: 'Documento normativo registrado e indexado con éxito',
+        message: Number(fragments[0]?.cantidad || 0) > 0
+          ? 'Normativa procesada e indexada con sus fragmentos relacionados con trabajo.'
+          : 'El PDF se conserva, pero no se encontraron artículos relacionados con trabajo para incluir en el asistente.',
         normativaId,
       });
     } catch (error) {

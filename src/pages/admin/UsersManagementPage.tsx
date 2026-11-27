@@ -19,6 +19,7 @@ interface AdminFormData {
 }
 
 type UserCategory = 'ADMINISTRADOR' | 'USUARIO';
+type UserEditFormData = Pick<User, 'nombre' | 'apellido' | 'correo' | 'rol' | 'activo'>;
 
 const emptyAdminForm: AdminFormData = {
   nombre: '',
@@ -36,6 +37,14 @@ export default function UsersManagementPage(): JSX.Element {
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState<UserCategory>('ADMINISTRADOR');
   const [adminForm, setAdminForm] = useState<AdminFormData>(emptyAdminForm);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [userEditForm, setUserEditForm] = useState<UserEditFormData>({
+    nombre: '',
+    apellido: '',
+    correo: '',
+    rol: 'USUARIO',
+    activo: true,
+  });
 
   useEffect(() => {
     const fetchUsers = async (): Promise<void> => {
@@ -176,6 +185,54 @@ export default function UsersManagementPage(): JSX.Element {
     }
   };
 
+  const startEditingUser = (user: User): void => {
+    setEditingUser(user);
+    setUserEditForm({
+      nombre: user.nombre,
+      apellido: user.apellido,
+      correo: user.correo,
+      rol: user.rol,
+      activo: user.activo,
+    });
+    setError('');
+    setSuccess('');
+  };
+
+  const handleUpdateUser = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (!editingUser) return;
+
+    setError('');
+    setSuccess('');
+    setUpdatingUserId(editingUser.id_usuario);
+    try {
+      const token = localStorage.getItem('clb_token');
+      const response = await fetch(`/api/admin/users/${editingUser.id_usuario}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(userEditForm),
+      });
+      const body = await response.json() as { message?: string; data?: User };
+      if (!response.ok || !body.data) {
+        throw new Error(body.message || 'No se pudo actualizar el usuario.');
+      }
+
+      const updatedUser = body.data;
+      setUsers((currentUsers) => currentUsers.map((user) =>
+        user.id_usuario === updatedUser.id_usuario ? updatedUser : user
+      ));
+      setEditingUser(null);
+      setSuccess('Los datos del usuario se actualizaron correctamente.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error desconocido');
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8F9FA] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -280,7 +337,7 @@ export default function UsersManagementPage(): JSX.Element {
           />
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-soft">
+        <div className="hidden overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-soft md:block">
           {isLoading ? (
             <div className="flex items-center justify-center py-12 text-slate-600">Cargando usuarios...</div>
           ) : filteredUsers.length === 0 ? (
@@ -322,31 +379,88 @@ export default function UsersManagementPage(): JSX.Element {
                       {user.ultimo_acceso ? new Date(user.ultimo_acceso).toLocaleDateString('es-BO') : 'Nunca'}
                     </td>
                     <td className="px-6 py-4 text-center">
-                      {user.activo && (
-                        <button
-                          type="button"
-                          onClick={() => void handleDeactivate(user.id_usuario)}
-                          className="text-xs font-medium text-red-600 transition hover:text-red-800"
-                        >
-                          Desactivar
+                      <div className="flex items-center justify-center gap-3">
+                        <button type="button" onClick={() => startEditingUser(user)} className="text-xs font-semibold text-[#1F4E34] hover:underline">
+                          Editar
                         </button>
-                      )}
-                      {!user.activo && (
-                        <button
-                          type="button"
-                          disabled={updatingUserId === user.id_usuario}
-                          onClick={() => void handleReactivate(user.id_usuario)}
-                          className="text-xs font-medium text-green-700 transition hover:text-green-900 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {updatingUserId === user.id_usuario ? 'Guardando...' : 'Reactivar'}
-                        </button>
-                      )}
+                        {user.activo ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeactivate(user.id_usuario)}
+                            className="text-xs font-medium text-red-600 transition hover:text-red-800"
+                          >
+                            Desactivar
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={updatingUserId === user.id_usuario}
+                            onClick={() => void handleReactivate(user.id_usuario)}
+                            className="text-xs font-medium text-green-700 transition hover:text-green-900 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {updatingUserId === user.id_usuario ? 'Guardando...' : 'Reactivar'}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
+        </div>
+
+        <div className="grid gap-3 md:hidden">
+          {isLoading ? (
+            <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">Cargando usuarios...</div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+              No se encontraron {category === 'ADMINISTRADOR' ? 'administradores' : 'usuarios'}.
+            </div>
+          ) : filteredUsers.map((user) => (
+            <article key={user.id_usuario} className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="break-words font-semibold text-slate-900">{user.nombre} {user.apellido}</h2>
+                  <p className="mt-1 break-all text-sm text-slate-600">{user.correo}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                  user.activo ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                }`}>
+                  {user.activo ? 'Activo' : 'Inactivo'}
+                </span>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <span className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  user.rol === 'ADMINISTRADOR' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
+                }`}>
+                  {user.rol === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'}
+                </span>
+                <span className="text-xs text-slate-500">
+                  Último acceso: {user.ultimo_acceso ? new Date(user.ultimo_acceso).toLocaleDateString('es-BO') : 'Nunca'}
+                </span>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-3">
+                <button type="button" onClick={() => startEditingUser(user)} className="text-sm font-semibold text-[#1F4E34] hover:underline">
+                  Editar
+                </button>
+                {user.activo ? (
+                  <button type="button" onClick={() => void handleDeactivate(user.id_usuario)} className="text-sm font-medium text-red-600 hover:underline">
+                    Desactivar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={updatingUserId === user.id_usuario}
+                    onClick={() => void handleReactivate(user.id_usuario)}
+                    className="text-sm font-medium text-green-700 hover:underline disabled:opacity-60"
+                  >
+                    {updatingUserId === user.id_usuario ? 'Guardando...' : 'Reactivar'}
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -361,6 +475,100 @@ export default function UsersManagementPage(): JSX.Element {
             </p>
           </div>
         </div>
+
+        {editingUser && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4" role="presentation">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="edit-user-title"
+              className="my-auto w-full max-w-xl rounded-xl bg-white p-5 shadow-xl sm:p-6"
+            >
+              <div className="mb-5 flex items-start justify-between gap-4">
+                <div>
+                  <h2 id="edit-user-title" className="text-xl font-bold text-[#1F4E34]">Editar usuario</h2>
+                  <p className="mt-1 text-sm text-slate-600">Actualiza los datos, el rol o el estado de la cuenta.</p>
+                </div>
+                <button type="button" onClick={() => setEditingUser(null)} className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label="Cerrar">
+                  ✕
+                </button>
+              </div>
+              {error && (
+                <div role="alert" className="mb-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {error}
+                </div>
+              )}
+              <form onSubmit={handleUpdateUser} className="grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-medium text-slate-700">
+                  Nombre
+                  <input
+                    required
+                    maxLength={100}
+                    value={userEditForm.nombre}
+                    onChange={(event) => setUserEditForm({ ...userEditForm, nombre: event.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                    autoComplete="given-name"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Apellido
+                  <input
+                    required
+                    maxLength={100}
+                    value={userEditForm.apellido}
+                    onChange={(event) => setUserEditForm({ ...userEditForm, apellido: event.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                    autoComplete="family-name"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                  Correo electrónico
+                  <input
+                    required
+                    type="email"
+                    maxLength={255}
+                    value={userEditForm.correo}
+                    onChange={(event) => setUserEditForm({ ...userEditForm, correo: event.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                    autoComplete="email"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Rol
+                  <select
+                    value={userEditForm.rol}
+                    onChange={(event) => setUserEditForm({ ...userEditForm, rol: event.target.value as User['rol'] })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                  >
+                    <option value="USUARIO">Usuario</option>
+                    <option value="ADMINISTRADOR">Administrador</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={userEditForm.activo}
+                    onChange={(event) => setUserEditForm({ ...userEditForm, activo: event.target.checked })}
+                    className="h-4 w-4 accent-[#1F4E34]"
+                  />
+                  Cuenta activa
+                </label>
+                <div className="flex justify-end gap-3 border-t border-slate-100 pt-4 sm:col-span-2">
+                  <button type="button" onClick={() => setEditingUser(null)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updatingUserId === editingUser.id_usuario}
+                    className="rounded-lg bg-[#1F4E34] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163c2b] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {updatingUserId === editingUser.id_usuario ? 'Guardando...' : 'Guardar cambios'}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -176,7 +176,7 @@ export class AuthService {
     );
 
     if (!user) {
-      throw new Error('Correo electrónico o contraseña incorrectos');
+      throw new Error('El usuario no está registrado en el sistema');
     }
 
     if (!user.activo) {
@@ -247,8 +247,7 @@ export class AuthService {
     );
 
     if (!user) {
-      // No revelar si el correo existe o no
-      return { token: 'token_enviado', expiresIn: 3600 };
+      throw new Error('Este correo no está registrado en el sistema');
     }
 
     // Generar token único

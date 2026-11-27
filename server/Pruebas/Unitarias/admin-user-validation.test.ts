@@ -35,16 +35,37 @@ test('genera contraseñas temporales seguras y aleatorias', () => {
 test('indica exactamente cada requisito de contraseña que falta', () => {
   assert.equal(
     getPasswordRequirementsMessage('abc'),
-    'La contraseña no cumple los requisitos. Requisitos faltantes: tener al menos 8 caracteres, incluir una letra mayúscula, incluir un número, incluir un carácter especial (!@#$%^&*).'
+    'La contraseña no cumple los requisitos. Requisitos faltantes: tener al menos 8 caracteres, incluir una letra mayúscula, incluir un número, incluir un carácter especial (!@#$%^&*.,).'
   );
   assert.equal(
     getPasswordRequirementsMessage('Correcta123!'),
     null
   );
+  assert.equal(getPasswordRequirementsMessage('Correcta123.'), null);
+  assert.equal(getPasswordRequirementsMessage('Correcta123,'), null);
 });
 
 test('acepta los datos correctos para el alta administrativa', () => {
   assert.deepEqual(UsersService.validateAdminUserInput(validAdminInput), { valid: true });
+});
+
+test('valida los campos editables de un usuario', () => {
+  assert.deepEqual(UsersService.validateAdminUpdateUserInput({
+    nombre: ' Ana ',
+    apellido: ' Pérez ',
+    correo: 'ana@example.com',
+    rol: 'ADMINISTRADOR',
+    activo: true,
+  }), { valid: true });
+
+  assert.match(
+    UsersService.validateAdminUpdateUserInput({ nombre: ' ' }).error || '',
+    /nombre debe tener entre 1 y 100 caracteres/
+  );
+  assert.equal(
+    UsersService.validateAdminUpdateUserInput({ correo: 'correo-invalido' }).error,
+    'El correo electrónico no es válido.'
+  );
 });
 
 test('protege el alta admin y fija ambos roles exclusivamente en el backend', () => {

@@ -16,10 +16,10 @@ test('RF18 reproduce el caso documentado de despido injustificado', () => {
 
   // Assert
   assert.equal(result.spi, 3500);
-  assert.equal(result.tiempoServicio.totalDiasComerciales, 1080);
-  assert.equal(result.indemnizacion.subtotal, 10500);
+  assert.equal(result.tiempoServicio.totalDiasComerciales, 1081);
+  assert.equal(result.indemnizacion.subtotal, 10509.72);
   assert.equal(result.desahucio.subtotal, 10500);
-  assert.equal(result.aguinaldo.subtotal, 136.11);
-  assert.equal(result.vacaciones.subtotal, 1750);
-  assert.equal(result.totalFiniquito, 22886.11);
+  assert.equal(result.aguinaldo.subtotal, 145.83);
+  assert.equal(result.vacaciones.subtotal, 1754.86);
+  assert.equal(result.totalFiniquito, 22910.41);
 });

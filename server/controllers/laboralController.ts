@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { Pool } from 'pg';
-import { calcularBeneficios, generarInforme, INVALID_BENEFITS_INPUT_MESSAGE, validateBenefitsInput } from '../services/benefitsCalculationService';
+import { generarInforme, INVALID_BENEFITS_INPUT_MESSAGE, normalizeBenefitsMotivo, validateBenefitsInput, type BenefitsCalculationOutput } from '../services/benefitsCalculationService';
+import { executeBenefitsCalculationTool } from '../services/benefitsCalculationTool';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_SISTEMA_URL || 'postgresql://postgres:postgres@127.0.0.1:55432/db_sistema' });
 
@@ -26,26 +27,57 @@ export const createLaborDocument = async (req: Request, res: Response): Promise<
 };
 
 export const calculateBenefits = async (req: Request, res: Response): Promise<void> => {
-  const { 
-    fechaIngreso, 
-    fechaRetiro, 
-    motivo, 
-    salarioMes1, 
-    salarioMes2, 
-    salarioMes3, 
+  const {
+    razonSocial = '',
+    actividadEconomica = '',
+    domicilioEmpresa = '',
+    nombreTrabajador = '',
+    ci = '',
+    edad,
+    estadoCivil = '',
+    profesion = '',
+    fechaIngreso,
+    fechaRetiro,
+    motivo,
+    salarioMes1,
+    salarioMes2,
+    salarioMes3,
     diasVacacionesPendientes = 0,
-    userId: _userId
+    diasSueldoPendientePago = 0,
+    primaLegal = 0,
+    deducciones = 0,
   } = req.body;
 
-  const salarios = [salarioMes1, salarioMes2, salarioMes3].map(Number);
+  const parseNumericField = (val: unknown): number =>
+    Number(String(val ?? 0).trim().replace(',', '.'));
+
+  const salarios = [salarioMes1, salarioMes2, salarioMes3].map(parseNumericField);
+  const parsedEdad = edad !== undefined && edad !== '' && Number.isFinite(Number(edad)) && Number(edad) >= 0
+    ? Math.trunc(Number(edad))
+    : undefined;
+  const canonicalMotivo = normalizeBenefitsMotivo(motivo) ?? motivo;
+
   const calculationInput = {
+    datosGenerales: {
+      razonSocial: String(razonSocial ?? '').trim(),
+      actividadEconomica: String(actividadEconomica ?? '').trim(),
+      domicilioEmpresa: String(domicilioEmpresa ?? '').trim(),
+      nombreTrabajador: String(nombreTrabajador ?? '').trim(),
+      ci: String(ci ?? '').trim(),
+      edad: parsedEdad,
+      estadoCivil: String(estadoCivil ?? '').trim(),
+      profesion: String(profesion ?? '').trim(),
+    },
     fechaIngreso: String(fechaIngreso ?? ''),
     fechaRetiro: String(fechaRetiro ?? ''),
-    motivo,
+    motivo: canonicalMotivo,
     salarioMes1: salarios[0],
     salarioMes2: salarios[1],
     salarioMes3: salarios[2],
-    diasVacacionesPendientes: Number(diasVacacionesPendientes),
+    diasVacacionesPendientes: parseNumericField(diasVacacionesPendientes),
+    diasSueldoPendientePago: parseNumericField(diasSueldoPendientePago),
+    primaLegal: parseNumericField(primaLegal),
+    deducciones: parseNumericField(deducciones),
   } as const;
 
   const validation = validateBenefitsInput(calculationInput);
@@ -55,16 +87,44 @@ export const calculateBenefits = async (req: Request, res: Response): Promise<vo
   }
 
   try {
-    // Ejecutar cálculo con el motor especializado
-    const resultado = calcularBeneficios(calculationInput);
+    // Ejecutar cálculo mediante la herramienta determinista de beneficios laborales bolivianos
+    const toolOutput = executeBenefitsCalculationTool({
+      datos_generales: {
+        razon_social: calculationInput.datosGenerales.razonSocial,
+        actividad_economica: calculationInput.datosGenerales.actividadEconomica,
+        domicilio_empresa: calculationInput.datosGenerales.domicilioEmpresa,
+        nombre_trabajador: calculationInput.datosGenerales.nombreTrabajador,
+        ci: calculationInput.datosGenerales.ci,
+        ...(parsedEdad !== undefined ? { edad: parsedEdad } : {}),
+        estado_civil: calculationInput.datosGenerales.estadoCivil,
+        profesion_ocupacion: calculationInput.datosGenerales.profesion,
+        fecha_ingreso: calculationInput.fechaIngreso,
+        fecha_retiro: calculationInput.fechaRetiro,
+        motivo_retiro: calculationInput.motivo,
+      },
+      liquidacion_promedio_indemnizable: {
+        salario_mes_1: calculationInput.salarioMes1,
+        salario_mes_2: calculationInput.salarioMes2,
+        salario_mes_3: calculationInput.salarioMes3,
+      },
+      beneficios_sociales: {
+        dias_vacaciones_pendientes: calculationInput.diasVacacionesPendientes,
+        sueldos_devengados_dias: calculationInput.diasSueldoPendientePago,
+        prima_legal_monto: calculationInput.primaLegal,
+      },
+      deducciones: {
+        deducciones_monto: calculationInput.deducciones,
+      },
+    });
 
-    // Generar informe formateado
+    const resultado = toolOutput.resultado as BenefitsCalculationOutput;
     const informe = generarInforme(resultado);
 
     res.json({
       success: true,
       data: {
         resultado,
+        toolOutput,
         informe,
       },
     });

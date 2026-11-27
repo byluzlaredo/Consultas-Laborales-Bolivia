@@ -31,6 +31,12 @@ test('caja blanca valida correo y complejidad de contraseña mediante regex', ()
   assert.deepEqual(passwordResults.map((result) => result.error), [
     'La contraseña no cumple los requisitos. Requisitos faltantes: incluir una letra mayúscula.',
     'La contraseña no cumple los requisitos. Requisitos faltantes: incluir un número.',
-    'La contraseña no cumple los requisitos. Requisitos faltantes: incluir un carácter especial (!@#$%^&*).',
+    'La contraseña no cumple los requisitos. Requisitos faltantes: incluir un carácter especial (!@#$%^&*.,).',
   ]);
+  assert.deepEqual(
+    ['Seguro123.', 'Seguro123,'].map((password) =>
+      AuthService.validateRegisterInput({ ...validRegistration, password, passwordConfirm: password })
+    ),
+    [{ valid: true }, { valid: true }]
+  );
 });

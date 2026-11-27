@@ -1,7 +1,13 @@
 import { Pool } from 'pg';
 import { performance } from 'node:perf_hooks';
 import { LEGAL_SYSTEM_PROMPT } from '../config/legalSystemPrompt.js';
-import { createOpenAIEmbeddings, OPENAI_EMBEDDING_MODEL } from './openAIEmbeddings.js';
+import {
+  createOpenAIEmbeddings,
+  OPENAI_EMBEDDING_DIMENSIONS,
+  OPENAI_EMBEDDING_MODEL,
+  type OpenAIEmbeddingUsage,
+} from './openAIEmbeddings.js';
+import { BENEFITS_CALCULATION_TOOL, executeBenefitsCalculationTool } from './benefitsCalculationTool.js';
 
 const systemPool = new Pool({
   connectionString: process.env.DATABASE_SISTEMA_URL || 'postgresql://postgres:postgres@127.0.0.1:55432/db_sistema',
@@ -14,6 +20,20 @@ export const NO_CONTEXT_MESSAGE = 'No se encontraron fragmentos normativos aplic
 export const GENERATION_ERROR_MESSAGE = 'Ocurrió un error al generar la respuesta. Por favor intente nuevamente';
 const GENERATION_TIMEOUT_MS = 120_000;
 
+interface OpenAIToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+interface OpenAIMessage {
+  role: 'system' | 'developer' | 'user' | 'assistant' | 'tool';
+  content: string | null;
+  name?: string;
+  tool_call_id?: string;
+  tool_calls?: OpenAIToolCall[];
+}
+
 interface AIConfig {
   openaiModel: string;
   temperatura: number;
@@ -21,6 +41,7 @@ interface AIConfig {
   kChunks: number;
   minRelevance: number;
   systemPrompt: string;
+  systemPromptSource: 'database' | 'default';
 }
 
 export const getResponseBudget = (maxTokens: number): number => Math.max(64, Math.floor(maxTokens * 0.8));
@@ -64,6 +85,9 @@ export interface LegalCitation {
   fuente: string;
   fecha: string | null;
   version: string | null;
+  id_documento?: string;
+  id_normativa?: string;
+  pagina?: number | null;
 }
 
 export interface ChatResult {
@@ -84,6 +108,7 @@ interface RetrievedFragment {
   fuente: string;
   fecha: string | null;
   id_documento: string;
+  id_normativa?: string;
   version: string | null;
   pagina: number | null;
   semanticRelevance: number;
@@ -104,6 +129,7 @@ const loadConfig = async (): Promise<AIConfig> => {
     kChunks: Math.max(1, Math.min(Number(row?.k_chunks ?? 5), 10)),
     minRelevance: Math.max(0, Math.min(Number(row?.min_relevance ?? 0.2), 1)),
     systemPrompt: storedPrompt || LEGAL_SYSTEM_PROMPT,
+    systemPromptSource: storedPrompt ? 'database' : 'default',
   };
 };
 
@@ -111,11 +137,18 @@ const openAIGenerateRequest = async (
   config: AIConfig,
   prompt: string,
   temperature: number,
-  maxTokens: number
-): Promise<string> => {
+  maxTokens: number,
+  options: { messages?: OpenAIMessage[]; withBenefitsTool?: boolean } = {}
+): Promise<{
+  answer: string;
+  message: OpenAIMessage;
+  toolCalls: OpenAIToolCall[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+}> => {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('Configura OPENAI_API_KEY en el archivo .env para usar OpenAI');
 
+  const tools = options.withBenefitsTool ? [BENEFITS_CALCULATION_TOOL] : undefined;
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -124,9 +157,10 @@ const openAIGenerateRequest = async (
     },
     body: JSON.stringify({
       model: config.openaiModel,
-      messages: buildChatMessages(config.systemPrompt, prompt, config.openaiModel),
+      messages: options.messages || buildChatMessages(config.systemPrompt, prompt, config.openaiModel),
       temperature,
       max_completion_tokens: maxTokens,
+      ...(tools ? { tools, tool_choice: 'auto', parallel_tool_calls: false } : {}),
       ...(config.openaiModel === 'gpt-6-luna' ? { reasoning_effort: 'none' } : {}),
     }),
     signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
@@ -136,20 +170,36 @@ const openAIGenerateRequest = async (
     throw new Error(errorBody.error?.message || `OpenAI respondió HTTP ${response.status}`);
   }
   const result = await response.json() as {
+    usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
     choices?: Array<{
-      message?: { content?: string | Array<{ text?: string }> | null };
+      message?: {
+        role?: 'assistant';
+        content?: string | Array<{ text?: string }> | null;
+        tool_calls?: OpenAIToolCall[];
+      };
       finish_reason?: string;
     }>;
   };
   const choice = result.choices?.[0];
-  const content = choice?.message?.content;
+  const message = choice?.message;
+  const toolCalls = message?.tool_calls || [];
+  const content = message?.content;
   const answer = typeof content === 'string'
     ? content
     : content?.map((part) => part.text ?? '').join('') ?? '';
-  if (!answer.trim()) {
+  if (!answer.trim() && toolCalls.length === 0) {
     throw new Error(`OpenAI no devolvió texto visible (${choice?.finish_reason || 'sin detalle'}).`);
   }
-  return answer;
+  return {
+    answer,
+    message: {
+      role: 'assistant',
+      content: typeof content === 'string' && content.trim() ? content : null,
+      ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
+    },
+    toolCalls,
+    usage: result.usage,
+  };
 };
 
 const normalizedTokens = (value: string): string[] => value
@@ -250,31 +300,61 @@ const analyzeQuery = (question: string, conversationContext: string): QueryAnaly
 
 export { analyzeQuery };
 
-const requestQuestionEmbedding = async (question: string): Promise<number[]> =>
-  (await createOpenAIEmbeddings([question]))[0];
+const requestQuestionEmbedding = async (
+  question: string,
+  onUsage?: (usage: OpenAIEmbeddingUsage) => void
+): Promise<number[]> => (await createOpenAIEmbeddings([question], onUsage))[0];
 
-const rerankFragments = (fragments: RetrievedFragment[], query: string, limit: number): RetrievedFragment[] => {
-  const queryTokens = new Set(normalizedTokens(query).filter((token) => token.length > 2));
+const MIN_RERANK_SCORE = 0.45;
+const RELATIVE_RERANK_SCORE = 0.8;
+const MIN_SEMANTIC_ONLY_SCORE = 0.8;
+const MIN_QUERY_TOKEN_MATCHES = 2;
+export const RAG_RERANKING_THRESHOLDS = {
+  minimumScore: MIN_RERANK_SCORE,
+  relativeScore: RELATIVE_RERANK_SCORE,
+  semanticOnlyScore: MIN_SEMANTIC_ONLY_SCORE,
+  minimumQueryTokenMatches: MIN_QUERY_TOKEN_MATCHES,
+} as const;
+const RANKING_STOPWORDS = new Set([
+  'al', 'aplica', 'como', 'cual', 'de', 'del', 'desde', 'el', 'en', 'es',
+  'fecha', 'la', 'las', 'lo', 'los', 'para', 'por', 'que', 'se', 'un', 'una', 'y',
+]);
+
+export const rerankFragments = (fragments: RetrievedFragment[], query: string, limit: number): RetrievedFragment[] => {
+  if (!Number.isInteger(limit) || limit <= 0) return [];
+
+  const queryTokens = new Set(normalizedTokens(query).filter((token) =>
+    token.length > 2 && !RANKING_STOPWORDS.has(token)
+  ));
   const scored = fragments
     .map((fragment) => {
       const fragmentText = `${fragment.normativa} ${fragment.articulo} ${fragment.texto_fragmento}`.toLocaleLowerCase('es-BO');
       const fragmentTokens = new Set(normalizedTokens(fragmentText).filter((token) => token.length > 2));
-      const overlap = [...queryTokens].filter((token) => fragmentTokens.has(token)).length / Math.max(queryTokens.size, 1);
-      const legalTerms = ['despido', 'indemnizacion', 'indemnización', 'beneficios', 'vacaciones', 'sueldo', 'salario', 'jornada', 'horario', 'aguinaldo', 'antiguedad', 'finiquito', 'trabajo'];
-      const legalHits = legalTerms.filter((term) => fragmentText.includes(term)).length;
-      const semanticBoost = Number(fragment.semanticRelevance || 0);
-      const rerankScore = (semanticBoost * 0.75) + (overlap * 0.20) + (legalHits / Math.max(legalTerms.length, 1) * 0.05);
-      return { ...fragment, rerankScore };
+      const queryTokenMatches = [...queryTokens].filter((token) => fragmentTokens.has(token)).length;
+      const overlap = queryTokenMatches / Math.max(queryTokens.size, 1);
+      const semanticBoost = Number.isFinite(fragment.semanticRelevance) ? fragment.semanticRelevance : 0;
+      const rerankScore = (semanticBoost * 0.75) + (overlap * 0.25);
+      return { ...fragment, queryTokenMatches, rerankScore };
     })
     .sort((left, right) => (right.rerankScore || 0) - (left.rerankScore || 0));
 
+  const relevanceThreshold = Math.max(
+    MIN_RERANK_SCORE,
+    (scored[0]?.rerankScore ?? 0) * RELATIVE_RERANK_SCORE
+  );
   const selected: RetrievedFragment[] = [];
   const articleCounts = new Map<string, number>();
   for (const fragment of scored) {
+    if ((fragment.rerankScore ?? 0) < relevanceThreshold) break;
+    if (
+      (fragment.semanticRelevance < MIN_SEMANTIC_ONLY_SCORE)
+      && fragment.queryTokenMatches < Math.min(MIN_QUERY_TOKEN_MATCHES, queryTokens.size)
+    ) {
+      continue;
+    }
     const key = `${fragment.id_documento}|${fragment.articulo}`;
     const count = articleCounts.get(key) || 0;
     if (count >= 2 && scored.length > limit) continue;
-    if ((fragment.rerankScore ?? 0) < 0.12) continue;
     selected.push(fragment);
     articleCounts.set(key, count + 1);
     if (selected.length >= limit) break;
@@ -326,11 +406,116 @@ export const cleanGeneratedAnswer = (answer: string): string => {
     .trim();
 };
 
-export const askLegalQuestion = async (question: string, conversationContext = ''): Promise<ChatResult> => {
+export interface RagEvaluationTrace {
+  configuration?: {
+    model: string;
+    embeddingModel: string;
+    embeddingDimensionsConfigured: number;
+    temperature: number;
+    maxTokens: number;
+    topK: number;
+    minRelevance: number;
+    candidateLimit: number;
+    systemPromptSource: 'database' | 'default';
+    rerankingThresholds: typeof RAG_RERANKING_THRESHOLDS;
+  };
+  retrievalQuery?: string;
+  embeddingRequests?: number;
+  embeddingMs?: number;
+  embeddingDimensionsReturned?: number;
+  embeddingUsage?: OpenAIEmbeddingUsage;
+  retrievalMs?: number;
+  candidateCount?: number;
+  candidates?: Array<{
+    rank: number;
+    fragmentId: string;
+    normativa: string;
+    articulo: string;
+    relevance: number;
+  }>;
+  retrievedFragments?: Array<{
+    rank: number;
+    fragmentId: string;
+    normativa: string;
+    tipo: string;
+    numero: string;
+    articulo: string;
+    fuente: string;
+    fecha: string | null;
+    version: string | null;
+    documentId: string;
+    pagina: number | null;
+    relevance: number;
+    rerankScore: number | null;
+    meetsConfiguredThreshold: boolean;
+    texto: string;
+  }>;
+  context?: string;
+  generationMs?: number;
+  generationRequests?: number;
+  generationUsage?: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+    responsesWithUsage: number;
+  };
+  usedBenefitsTool?: boolean;
+  hasContext?: boolean;
+  answer?: string;
+  totalMs?: number;
+}
+
+const recordGenerationUsage = (
+  trace: RagEvaluationTrace | undefined,
+  usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined
+): void => {
+  if (!trace || !usage) return;
+  const promptTokens = usage.prompt_tokens;
+  const completionTokens = usage.completion_tokens;
+  const totalTokens = usage.total_tokens;
+  if (
+    !Number.isFinite(promptTokens)
+    || !Number.isFinite(completionTokens)
+    || !Number.isFinite(totalTokens)
+  ) return;
+  const current = trace.generationUsage ?? {
+    promptTokens: 0,
+    completionTokens: 0,
+    totalTokens: 0,
+    responsesWithUsage: 0,
+  };
+  trace.generationUsage = {
+    promptTokens: current.promptTokens + promptTokens!,
+    completionTokens: current.completionTokens + completionTokens!,
+    totalTokens: current.totalTokens + totalTokens!,
+    responsesWithUsage: current.responsesWithUsage + 1,
+  };
+};
+
+export const askLegalQuestion = async (
+  question: string,
+  conversationContext = '',
+  evaluationTrace?: RagEvaluationTrace
+): Promise<ChatResult> => {
   const startedAt = performance.now();
   const config = await loadConfig();
+  if (evaluationTrace) {
+    evaluationTrace.configuration = {
+      model: config.openaiModel,
+      embeddingModel: OPENAI_EMBEDDING_MODEL,
+      embeddingDimensionsConfigured: OPENAI_EMBEDDING_DIMENSIONS,
+      temperature: config.temperatura,
+      maxTokens: config.maxTokens,
+      topK: config.kChunks,
+      minRelevance: config.minRelevance,
+      candidateLimit: Math.min(Math.max(config.kChunks * 8, 30), 80),
+      systemPromptSource: config.systemPromptSource,
+      rerankingThresholds: RAG_RERANKING_THRESHOLDS,
+    };
+  }
   const analysisStarted = performance.now();
   const analysis = analyzeQuery(question, conversationContext);
+  if (evaluationTrace) evaluationTrace.retrievalQuery = analysis.retrievalQuery;
   const analysisElapsed = performance.now() - analysisStarted;
   console.info('[rag][timing]', { stage: 'analysis', milliseconds: Number(analysisElapsed.toFixed(2)), intent: analysis.intent });
 
@@ -343,11 +528,20 @@ INSTRUCCIONES CLARAS:
 2. Agrega una breve frase cordial al final recordando que tu especialidad y función principal en esta plataforma es la asesoría en Derecho Laboral Boliviano (cálculo de finiquitos, indemnizaciones, vacaciones y derechos del trabajador).
 3. ESTÁ TOTALMENTE PROHIBIDO inventar cálculos de liquidación, finiquitos, sueldos ficticios (como 3.000 Bs.) ni años de trabajo cuando la pregunta actual no trata sobre temas laborales.`;
 
-    const answer = await openAIGenerateRequest(config, generalPrompt, config.temperatura, config.maxTokens);
+    if (evaluationTrace) evaluationTrace.generationRequests = 1;
+    const generationStarted = performance.now();
+    const generated = await openAIGenerateRequest(config, generalPrompt, config.temperatura, config.maxTokens);
+    if (evaluationTrace) {
+      evaluationTrace.generationMs = performance.now() - generationStarted;
+      recordGenerationUsage(evaluationTrace, generated.usage);
+      evaluationTrace.answer = cleanGeneratedAnswer(generated.answer);
+      evaluationTrace.hasContext = true;
+      evaluationTrace.totalMs = performance.now() - startedAt;
+    }
     const totalElapsed = performance.now() - startedAt;
     console.info('[rag][timing]', { stage: 'general_response', milliseconds: Number(totalElapsed.toFixed(2)) });
     return {
-      answer: cleanGeneratedAnswer(answer),
+      answer: evaluationTrace?.answer ?? cleanGeneratedAnswer(generated.answer),
       citations: [],
       references: [],
       hasContext: true,
@@ -356,19 +550,27 @@ INSTRUCCIONES CLARAS:
   }
 
   const embeddingStarted = performance.now();
-  const embedding = await requestQuestionEmbedding(analysis.retrievalQuery);
+  if (evaluationTrace) evaluationTrace.embeddingRequests = (evaluationTrace.embeddingRequests ?? 0) + 1;
+  const embedding = await requestQuestionEmbedding(analysis.retrievalQuery, (usage) => {
+    if (evaluationTrace) evaluationTrace.embeddingUsage = usage;
+  });
   const embeddingElapsed = performance.now() - embeddingStarted;
+  if (evaluationTrace) {
+    evaluationTrace.embeddingMs = embeddingElapsed;
+    evaluationTrace.embeddingDimensionsReturned = embedding.length;
+  }
   console.info('[rag][timing]', { stage: 'embedding', milliseconds: Number(embeddingElapsed.toFixed(2)), vectorLength: embedding.length });
 
   const vector = `[${embedding.join(',')}]`;
   const candidateLimit = Math.min(Math.max(config.kChunks * 8, 30), 80);
+  if (evaluationTrace?.configuration) evaluationTrace.configuration.candidateLimit = candidateLimit;
 
   const retrievalStarted = performance.now();
   const retrieval = await vectorPool.query<RetrievedFragment>(
     `SELECT f.id_fragmento, f.texto_fragmento, n.titulo AS normativa,
             COALESCE(n.tipo, '') AS tipo, COALESCE(n.numero, '') AS numero,
             a.titulo AS articulo, COALESCE(n.fuente, '') AS fuente,
-            n.fecha_publicacion AS fecha, d.id_documento, d.version,
+            n.fecha_publicacion AS fecha, d.id_documento, n.id_normativa, d.version,
             f.pagina, 1 - (e.embedding <=> $1::vector) AS "semanticRelevance"
      FROM embedding e
      JOIN fragmento_legal f ON f.id_fragmento = e.id_fragmento
@@ -385,14 +587,53 @@ INSTRUCCIONES CLARAS:
     [vector, config.minRelevance, candidateLimit, OPENAI_EMBEDDING_MODEL]
   );
   const retrievalElapsed = performance.now() - retrievalStarted;
+  if (evaluationTrace) {
+    evaluationTrace.retrievalMs = retrievalElapsed;
+    evaluationTrace.candidateCount = retrieval.rows.length;
+    evaluationTrace.candidates = retrieval.rows.map((fragment, index) => ({
+      rank: index + 1,
+      fragmentId: fragment.id_fragmento,
+      normativa: fragment.normativa,
+      articulo: fragment.articulo,
+      relevance: Number(fragment.semanticRelevance),
+    }));
+  }
   console.info('[rag][timing]', { stage: 'vector_search', milliseconds: Number(retrievalElapsed.toFixed(2)), rows: retrieval.rowCount });
 
   const rankingStarted = performance.now();
-  let fragments = rerankFragments(retrieval.rows, analysis.retrievalQuery, config.kChunks);
+  const rankingQuery = `${question.trim()} ${conversationContext.slice(-1800)}`.trim();
+  let fragments = rerankFragments(retrieval.rows, rankingQuery, config.kChunks);
+  if (evaluationTrace) {
+    evaluationTrace.retrievedFragments = fragments.map((fragment, index) => ({
+      rank: index + 1,
+      fragmentId: fragment.id_fragmento,
+      normativa: fragment.normativa,
+      tipo: fragment.tipo,
+      numero: fragment.numero,
+      articulo: fragment.articulo,
+      fuente: fragment.fuente,
+      fecha: fragment.fecha,
+      version: fragment.version,
+      documentId: fragment.id_documento,
+      pagina: fragment.pagina ?? null,
+      relevance: Number(fragment.semanticRelevance),
+      rerankScore: fragment.rerankScore ?? null,
+      meetsConfiguredThreshold: Number(fragment.semanticRelevance) >= config.minRelevance,
+      texto: fragment.texto_fragmento,
+    }));
+    evaluationTrace.hasContext = fragments.length > 0;
+  }
   const rankingElapsed = performance.now() - rankingStarted;
   console.info('[rag][timing]', { stage: 'rerank', milliseconds: Number(rankingElapsed.toFixed(2)), selected: fragments.length });
 
-  if (fragments.length === 0) {
+  if (fragments.length === 0 && analysis.intent !== 'calculo') {
+    if (evaluationTrace) {
+      evaluationTrace.context = NO_CONTEXT_MESSAGE;
+      evaluationTrace.answer = NO_CONTEXT_MESSAGE;
+      evaluationTrace.generationMs = 0;
+      evaluationTrace.generationRequests = 0;
+      evaluationTrace.totalMs = performance.now() - startedAt;
+    }
     console.warn('[rag][no-context]', { intent: analysis.intent, hasPriorContext: Boolean(conversationContext) });
     return { answer: NO_CONTEXT_MESSAGE, citations: [], references: [], hasContext: false, analysis };
   }
@@ -407,11 +648,15 @@ INSTRUCCIONES CLARAS:
       fuente: fragment.fuente,
       fecha: fragment.fecha,
       version: fragment.version,
+      id_documento: fragment.id_documento,
+      id_normativa: fragment.id_normativa,
+      pagina: fragment.pagina ?? null,
     };
     return [`${citation.normativa}|${citation.tipo}|${citation.numero}|${citation.articulo}`, citation] as const;
   })).values());
   const references = fragments.map((fragment) => ({ fragmentId: fragment.id_fragmento, relevance: Number(fragment.semanticRelevance) }));
-  const context = buildContext(fragments);
+  const context = fragments.length ? buildContext(fragments) : NO_CONTEXT_MESSAGE;
+  if (evaluationTrace) evaluationTrace.context = context;
   const prompt = `REGLAS DEL RAG Y FUNDAMENTOS LABORALES BOLIVIANOS OBLIGATORIOS:
 - Analiza la consulta y responde como asistente legal laboral experto de Bolivia.
 - Usa rigurosamente las FUENTES del contexto normativo para respaldar normas, artículos, porcentajes y cálculos.
@@ -466,18 +711,92 @@ CONTEXTO LEGAL RECUPERADO:
 ${context}
 
 CONSULTA ACTUAL:
-${question}`;
+${question}
+
+USO DE LA HERRAMIENTA DE CÁLCULO:
+- Si la persona solicita calcular un finiquito o beneficios sociales, invoca calculate_bolivian_benefits únicamente cuando todos los datos requeridos estén expresamente disponibles en la consulta o el historial.
+- No inventes importes ni asumas cero para datos desconocidos. Si faltan datos requeridos por el esquema, pregunta por ellos antes de calcular.
+- Suma para cada mes la remuneración básica, el bono de antigüedad y los otros bonos. Conserva los tres meses en el orden recibido.
+- Si la herramienta devuelve un error, no estimes ni reemplaces sus valores: explica qué dato hace falta.
+- Cuando la herramienta devuelva un cálculo, muestra sus importes exactamente; explica que es una estimación orientativa, no una liquidación oficial. No afirmes que se usó el formulario oficial ni agregues conceptos que no aparecen en el resultado.
+- Si no hay contexto normativo recuperado pero la herramienta calcula correctamente, entrega el desglose con una nota de que no se recuperaron citas legales en esta consulta.`;
   const responseInstruction = getResponseLengthInstruction(config.maxTokens);
   const promptWithBudget = `${prompt}\n\nLIMITE DE RESPUESTA:\n${responseInstruction}\nNo cortes una idea a la mitad: si falta espacio, resume y conserva primero la conclusion y la base legal.`;
 
   const generationStarted = performance.now();
-  const answer = await openAIGenerateRequest(config, promptWithBudget, config.temperatura, config.maxTokens);
+  const toolInstructions = `\n\nHERRAMIENTA DETERMINISTA DE FINIQUITO:\n- Para responder un cálculo solicitado, usa calculate_bolivian_benefits cuando existan todos los valores de entrada explícitamente en la consulta o historial.\n- No inventes datos, no rellenes ceros para valores faltantes y no realices el cálculo mentalmente. Si falta algún dato requerido, pide al usuario que lo proporcione antes de usar la herramienta.\n- Después de ejecutarla, usa exactamente los importes devueltos; no cambies fórmulas ni agregues rubros. El cálculo es orientativo y no certifica una liquidación oficial.`;
+  const initialMessages = buildChatMessages(
+    `${config.systemPrompt}${analysis.intent === 'calculo' ? toolInstructions : ''}`,
+    promptWithBudget,
+    config.openaiModel
+  ) as OpenAIMessage[];
+  if (evaluationTrace) evaluationTrace.generationRequests = (evaluationTrace.generationRequests ?? 0) + 1;
+  const firstGeneration = await openAIGenerateRequest(
+    config,
+    promptWithBudget,
+    config.temperatura,
+    config.maxTokens,
+    { messages: initialMessages, withBenefitsTool: analysis.intent === 'calculo' }
+  );
+  recordGenerationUsage(evaluationTrace, firstGeneration.usage);
+  let answer = firstGeneration.answer;
+  let usedTool = false;
+  if (firstGeneration.toolCalls.length) {
+    usedTool = true;
+    const toolMessages: OpenAIMessage[] = firstGeneration.toolCalls.map((toolCall) => {
+      let content: string;
+      try {
+        if (toolCall.function.name !== BENEFITS_CALCULATION_TOOL.function.name) {
+          throw new Error('La herramienta solicitada no está disponible.');
+        }
+        const args: unknown = JSON.parse(toolCall.function.arguments);
+        content = JSON.stringify(executeBenefitsCalculationTool(args));
+      } catch (toolError) {
+        content = JSON.stringify({
+          error: toolError instanceof Error ? toolError.message : 'No se pudo validar la entrada de cálculo.',
+        });
+      }
+      return { role: 'tool', tool_call_id: toolCall.id, content, name: toolCall.function.name };
+    });
+    const followUpMessages: OpenAIMessage[] = [
+      ...initialMessages,
+      firstGeneration.message,
+      ...toolMessages,
+      {
+        role: 'user',
+        content: 'Redacta la respuesta usando el resultado de la herramienta. Si el resultado contiene un error, no presentes importes y solicita los datos faltantes. No alteres ningún valor devuelto.',
+      },
+    ];
+    if (evaluationTrace) evaluationTrace.generationRequests = (evaluationTrace.generationRequests ?? 0) + 1;
+    const finalGeneration = await openAIGenerateRequest(
+      config,
+      promptWithBudget,
+      config.temperatura,
+      config.maxTokens,
+      { messages: followUpMessages }
+    );
+    recordGenerationUsage(evaluationTrace, finalGeneration.usage);
+    answer = finalGeneration.answer;
+    if (finalGeneration.toolCalls.length) throw new Error('El modelo intentó volver a invocar la herramienta durante la presentación del resultado.');
+  }
   const generationElapsed = performance.now() - generationStarted;
-  console.info('[rag][timing]', { stage: 'generation', milliseconds: Number(generationElapsed.toFixed(2)), model: config.openaiModel });
+  if (evaluationTrace) {
+    evaluationTrace.generationMs = generationElapsed;
+    evaluationTrace.usedBenefitsTool = usedTool;
+  }
+  console.info('[rag][timing]', { stage: 'generation', milliseconds: Number(generationElapsed.toFixed(2)), model: config.openaiModel, usedBenefitsTool: usedTool });
 
   if (!answer.trim()) throw new Error(GENERATION_ERROR_MESSAGE);
 
   const totalElapsed = performance.now() - startedAt;
-  console.info('[rag][timing]', { stage: 'total', milliseconds: Number(totalElapsed.toFixed(2)), hasContext: true });
-  return { answer: cleanGeneratedAnswer(answer), citations, references, hasContext: true, analysis };
+  if (evaluationTrace) {
+    evaluationTrace.answer = cleanGeneratedAnswer(answer);
+    evaluationTrace.totalMs = totalElapsed;
+  }
+  console.info('[rag][timing]', { stage: 'total', milliseconds: Number(totalElapsed.toFixed(2)), hasContext: fragments.length > 0 });
+  return { answer: evaluationTrace?.answer ?? cleanGeneratedAnswer(answer), citations, references, hasContext: fragments.length > 0, analysis };
+};
+
+export const closeRagConnections = async (): Promise<void> => {
+  await Promise.all([systemPool.end(), vectorPool.end()]);
 };

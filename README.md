@@ -19,6 +19,12 @@ npm run dev
 npm run build
 ```
 
+En Windows, también puedes iniciar Docker, las bases de datos, el frontend y el backend con:
+
+```powershell
+.\start-project.ps1
+```
+
 `npm run dev` inicia Vite y la API Express al mismo tiempo. PostgreSQL debe estar ejecutándose con Docker Compose; la API utiliza los puertos `55432` y `55433` para sus bases de datos.
 
 ## Gestión de normativa jurídica
@@ -60,7 +66,7 @@ El trabajador consulta cada `LEGAL_PROCESSING_POLL_INTERVAL_MS` milisegundos (30
 
 El procesamiento genera llamadas reales al endpoint de embeddings de OpenAI y puede consumir cuota/créditos. Por ese motivo el trabajador no se inicia automáticamente junto con `npm run dev`: ejecútalo de forma explícita cuando quieras procesar documentos. En producción, despliega `npm run worker:legal` como proceso de trabajo persistente, separado del servidor HTTP. El tamaño de vector configurado (`OPENAI_EMBEDDING_DIMENSIONS`, por defecto 768) debe coincidir con `embedding vector(768)` en `schema_vectorial.sql`; cambiarlo requiere una migración y reindexación coordinada. La búsqueda RAG filtra por `modelo_embedding` igual al modelo configurado, de modo que no compara vectores de proveedores/modelos diferentes que compartan la columna. La migración 003 crea el índice HNSW específico para `text-embedding-3-small`; si cambias ese modelo, crea el índice HNSW parcial equivalente para el nuevo nombre de modelo durante la reindexación.
 
-En **Parámetros del modelo de IA**, un administrador puede guardar parámetros, instrucciones base, cantidad de fragmentos y umbral de similitud. Para `gpt-4o-mini` se admiten de 1 a 16384 tokens de salida; para `gpt-6-luna`, de 1 a 128000, según la [documentación oficial del modelo](https://developers.openai.com/api/docs/models/gpt-6-luna). GPT-6 Luna usa Chat Completions con `reasoning_effort: none` para habilitar la temperatura configurable. Las instrucciones se envían como mensaje `developer` en GPT-6 y como `system` en el modelo anterior. Ejecuta las migraciones 004 y 005 en `db_sistema`; la 005 añade el umbral, las referencias JSON de respuestas y la clave idempotente de consultas.
+En **Parámetros del modelo de IA**, un administrador puede guardar temperatura, límite de salida, cantidad máxima de fragmentos y umbral de similitud. La cantidad es un tope: el RAG puede enviar menos fuentes cuando los demás resultados no alcanzan la relevancia necesaria. El modelo y la clave de OpenAI se configuran en `.env`; la página administrativa no expone la clave ni permite editar la instrucción base. Para `gpt-4o-mini` se admiten de 1 a 16384 tokens de salida; para `gpt-6-luna`, de 1 a 128000, según la [documentación oficial del modelo](https://developers.openai.com/api/docs/models/gpt-6-luna). GPT-6 Luna usa Chat Completions con `reasoning_effort: none` para habilitar la temperatura configurable. Ejecuta las migraciones 004 y 005 en `db_sistema`; la 005 añade el umbral, las referencias JSON de respuestas y la clave idempotente de consultas. La guía [Bitácora de configuración e integración de OpenAI](./docs/BITACORA_PUESTA_EN_MARCHA_IA_OPENAI.md) explica cómo se conectó OpenAI con el proyecto.
 
 El chat valida la consulta en frontend y backend, normaliza caracteres de control y limita el texto a 500 caracteres. El backend limita a 10 consultas por usuario por minuto y devuelve `429` con `Retry-After` si se supera el límite (límite en memoria por instancia). La recuperación productiva es semántica con pgvector y un umbral de similitud coseno configurable entre 0 y 1; el umbral no garantiza exactitud jurídica. Si no hay fragmentos que lo superen, se devuelve el mensaje de falta de contexto y no se sustituye por búsqueda lexical. Pregunta, respuesta, citas y referencias quedan en la base de datos. Cada envío tiene una clave UUID para que un reintento tras perder la respuesta no duplique una interacción. El historial y los reintentos se limitan al propietario autenticado.
 

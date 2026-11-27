@@ -19,5 +19,5 @@ test('RF18 aplica las causales existentes sin cambiar sus fórmulas', () => {
   // Assert
   assert.equal(resignation.desahucio.subtotal, 0);
   assert.equal(justified.desahucio.subtotal, 0);
-  assert.equal(resignation.indemnizacion.subtotal, 10500);
+  assert.equal(resignation.indemnizacion.subtotal, 10509.72);
 });

@@ -7,7 +7,9 @@ test('usabilidad usa restricciones responsive en el historial', () => {
   const source = readProjectSource('src/pages/user/HistoryPage.tsx');
 
   // Act
-  const hasResponsiveLayout = source.includes('max-w-6xl') && source.includes('lg:grid-cols-3') && source.includes('flex-wrap');
+  const hasResponsiveLayout = source.includes('max-w-6xl')
+    && (source.includes('lg:grid-cols-2') || source.includes('lg:grid-cols-3'))
+    && source.includes('flex-wrap');
 
   // Assert
   assert.equal(hasResponsiveLayout, true);

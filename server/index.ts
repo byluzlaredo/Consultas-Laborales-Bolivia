@@ -44,6 +44,7 @@ import {
   getNormativaStatisticsController,
   getNormativaVersionsController,
   getNormativaVersionUrlController,
+  getCitationPdfFileController,
   activateNormativaVersionController,
 } from './modules/normativa/normativa.controller.js';
 
@@ -64,8 +65,20 @@ const PORT = config.server.port;
 app.use(helmet());
 app.use(
   cors({
-    origin: config.server.frontendUrl,
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        origin === config.server.frontendUrl ||
+        /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
+        /^https:\/\/[a-z0-9-]+\.ngrok(-free)?\.(app|dev|io)$/.test(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(null, config.server.frontendUrl);
+      }
+    },
     credentials: true,
+    exposedHeaders: ['X-Pdf-Page', 'Content-Disposition'],
   })
 );
 app.use(express.json({ limit: '50mb' }));
@@ -145,6 +158,7 @@ app.get('/api/normativa/:id/versiones', authGuard, getNormativaVersionsControlle
 app.get('/api/normativa/:id/versiones/:versionId/url', authGuard, getNormativaVersionUrlController);
 app.post('/api/normativa/:id/versiones/:versionId/actual', authGuard, adminGuard, activateNormativaVersionController);
 app.get('/api/normativa', authGuard, getNormativasController);
+app.get('/api/normativa/documento/archivo', authGuard, getCitationPdfFileController);
 app.get('/api/normativa/:id', authGuard, getNormativaController);
 app.patch('/api/normativa/:id', authGuard, adminGuard, updateNormativaController);
 app.patch('/api/normativa/:id/estado', authGuard, adminGuard, changeStatusController);

@@ -1,0 +1,605 @@
+"id","status","question","serviceConfiguration","retrievalQuery","candidateCount","recoveredFragmentCount","hasContext","timingsMs","usage","context","answer","citations","error","manualReview"
+"despido-laboral","completed","Trabajé durante cinco años en una empresa en Bolivia y mi empleador me despidió. ¿Qué beneficios laborales podría corresponderme?","{""model"":""gpt-6-luna"",""embeddingModel"":""text-embedding-3-small"",""embeddingDimensionsConfigured"":768,""temperature"":0.5,""maxTokens"":1885,""topK"":10,""minRelevance"":0.2,""candidateLimit"":80,""systemPromptSource"":""database"",""rerankingThresholds"":{""minimumScore"":0.45,""relativeScore"":0.8,""semanticOnlyScore"":0.8,""minimumQueryTokenMatches"":2}}","Trabajé durante cinco años en una empresa en Bolivia y mi empleador me despidió. ¿Qué beneficios laborales podría corresponderme? despido indemnización finiquito beneficios sociales desahucio antigüedad salario vacaciones","80","2","true","{""embedding"":2421.6385999999998,""retrieval"":62.38720000000012,""generation"":5102.735199999999,""total"":7606.899799999999}","{""embeddingRequests"":1,""embeddingPromptTokens"":51,""embeddingTotalTokens"":51,""generationPromptTokens"":3691,""generationCompletionTokens"":342,""generationTotalTokens"":4033,""generationRequests"":1,""generationResponsesWithUsage"":1}","FUENTE 1
+Norma: Normativa Beneficios Sociales
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Texto normativo
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 2
+Documento: 9ef2f4af-e442-4101-b826-ebf8244003a8
+Página: No especificada
+Texto: Texto normativo
+Normativa sobre Beneficios Sociales
+NORMATIVA SOBRE BENEFICIOS SOCIALES
+Este documento reúne el texto de las normas que rigen los principales beneficios sociales en Bolivia. Debe
+El finiquito es el documento con el que se liquida la relación laboral y los beneficios sociales. El Artículo 84 del
+Decreto Supremo Nº 224 dispone que todo finiquito por accidente de trabajo o enfermedad profesional debe
+Previsión Social.
+El Decreto Supremo Nº 28699, de 1 de mayo de 2006, restablece la estabilidad laboral y regula el pago de
+beneficios sociales ante despido. El Artículo 9 de esa norma establece que el pago de los beneficios sociales
+La indemnización por tiempo de servicios es derech
+
+FUENTE 2
+Norma: DS 28699 Finiquito Estabilidad Laboral
+Tipo y número: Decreto Supremo DS 28699
+Artículo/sección: CAPITULO III / ARTICULO 10: (BENEFICIOS SOCIALES O REINCORPORACION).
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: cf3d2f59-33e0-4d04-82fa-0dce13378e7c
+Página: No especificada
+Texto: CAPITULO III / ARTICULO 10: (BENEFICIOS SOCIALES O REINCORPORACION).
+(BENEFICIOS SOCIALES O REINCORPORACION).
+I. Cuando el trabajador sea despedido por causas no
+contempladas en el Artículo 16 de la Ley General del Trabajo,
+podrá optar por el pago de los beneficios sociales o por su
+reincorporación.
+II. Cuando el trabajador opte por los beneficios sociales, el
+empleador está obligado a cancelar los mismos además de los
+beneficios y otros derechos que le corresponda, en el tiempo
+y condiciones señaladas en el artículo séptimo de la presente
+ley.
+III. En caso de que el trabajador opte por su
+reincorporación, podrá recurrir a este efecto ante el
+Ministerio de Trabajo, donde una vez probado el d","Por cinco años de trabajo y un despido, podrían corresponderte **indemnización por tiempo de servicios** y, si el despido fue injustificado o intempestivo, **desahucio**. También podrían estar pendientes vacaciones no gozadas, aguinaldo proporcional, sueldos devengados u otros beneficios, según tu situación.
+
+No puedo calcular el monto todavía: faltan las **fechas exactas de ingreso y retiro** y los **tres últimos salarios mensuales**. Para estimar el finiquito, indícame:
+
+- Fecha de ingreso y fecha de retiro.
+- Tus tres últimos salarios mensuales, incluyendo bonos habituales.
+- Días de vacaciones pendientes, si los conoces.
+- Sueldos pendientes de pago o anticipos que deban descontarse, si corresponde.
+
+Como referencia, el artículo 13 de la Ley General del Trabajo y el D.S. 110 sustentan la indemnización por tiempo de servicios; el artículo 12 de la LGT y el D.S. 28699, el desahucio en caso de despido injustificado. El D.S. 28699, artículo 10, contempla que ante un despido por causas no previstas en el artículo 16 de la LGT el trabajador puede optar por beneficios sociales o reincorporación. La calificación del despido depende de sus circunstancias.
+
+La vacación se rige por el artículo 44 de la LGT y el D.S. 3161. Con cinco años cumplidos, la escala anual aplicable es de 20 días hábiles; los días acumulados pendientes deben precisarse para estimar su pago.","[{""normativa"":""Normativa Beneficios Sociales"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Texto normativo"",""relevance"":0.6932141820312304,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""2"",""id_documento"":""9ef2f4af-e442-4101-b826-ebf8244003a8"",""id_normativa"":""4c3c869e-b2ec-443b-860d-640c8a0f2206"",""pagina"":null},{""normativa"":""DS 28699 Finiquito Estabilidad Laboral"",""tipo"":""Decreto Supremo"",""numero"":""DS 28699"",""articulo"":""CAPITULO III / ARTICULO 10: (BENEFICIOS SOCIALES O REINCORPORACION)."",""relevance"":0.5672846122372092,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""cf3d2f59-33e0-4d04-82fa-0dce13378e7c"",""id_normativa"":""872bed4f-27d3-418c-add9-65d945fa1ad9"",""pagina"":null}]","","{""retrievalStatus"":""pending"",""fragmentReviews"":[{""fragmentId"":""5940c20f-981e-4c3a-9735-d0b5dee098c7"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""d2c7bbd6-40db-45c9-9bd9-2d915c112e40"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""}],""answerStatus"":""pending"",""supportedClaims"":[],""unsupportedClaims"":[],""referencesUsed"":[],""importantOmissions"":[],""inconsistencies"":[],""notes"":""""}"
+"salarios-pendientes","completed","Mi empleador no me pagó el sueldo correspondiente al último mes de trabajo. ¿Qué puedo hacer y qué normativa respalda mi derecho?","{""model"":""gpt-6-luna"",""embeddingModel"":""text-embedding-3-small"",""embeddingDimensionsConfigured"":768,""temperature"":0.5,""maxTokens"":1885,""topK"":10,""minRelevance"":0.2,""candidateLimit"":80,""systemPromptSource"":""database"",""rerankingThresholds"":{""minimumScore"":0.45,""relativeScore"":0.8,""semanticOnlyScore"":0.8,""minimumQueryTokenMatches"":2}}","Mi empleador no me pagó el sueldo correspondiente al último mes de trabajo. ¿Qué puedo hacer y qué normativa respalda mi derecho? jornada laboral horario trabajo normativa laboral","80","8","true","{""embedding"":705.0562000000009,""retrieval"":23.778299999999945,""generation"":4831.017600000001,""total"":5580.543099999999}","{""embeddingRequests"":1,""embeddingPromptTokens"":43,""embeddingTotalTokens"":43,""generationPromptTokens"":4469,""generationCompletionTokens"":359,""generationTotalTokens"":4828,""generationRequests"":1,""generationResponsesWithUsage"":1}","FUENTE 1
+Norma: Normativa Beneficios Sociales
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Texto normativo
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 2
+Documento: 9ef2f4af-e442-4101-b826-ebf8244003a8
+Página: No especificada
+Texto: Texto normativo
+Normativa sobre Beneficios Sociales
+NORMATIVA SOBRE BENEFICIOS SOCIALES
+Este documento reúne el texto de las normas que rigen los principales beneficios sociales en Bolivia. Debe
+El finiquito es el documento con el que se liquida la relación laboral y los beneficios sociales. El Artículo 84 del
+Decreto Supremo Nº 224 dispone que todo finiquito por accidente de trabajo o enfermedad profesional debe
+Previsión Social.
+El Decreto Supremo Nº 28699, de 1 de mayo de 2006, restablece la estabilidad laboral y regula el pago de
+beneficios sociales ante despido. El Artículo 9 de esa norma establece que el pago de los beneficios sociales
+La indemnización por tiempo de servicios es derech
+
+FUENTE 2
+Norma: Ley 065 de Pensiones
+Tipo y número: Ley Ley 065
+Artículo/sección: TÍTULO III / CAPÍTULO II / ARTÍCULO 103: (OBLIGATORIEDAD DEL EMPLEADOR CON
+Fuente: PDF local: src/PDF/15_Ley_065_Pensiones.pdf
+Fecha: No especificada
+Versión del documento: 1
+Documento: b0791e3e-bd53-4378-8845-7bb07696dd9d
+Página: No especificada
+Texto: TÍTULO III / CAPÍTULO II / ARTÍCULO 103: (OBLIGATORIEDAD DEL EMPLEADOR CON
+(OBLIGATORIEDAD DEL EMPLEADOR CON
+LA TRABAJADORA O EL TRABAJADOR A LA CONCLUSIÓN
+LABORAL). El Empleador, a tiempo de concluir la relación laboral,
+deberá encontrarse al día en el pago de las Contribuciones por el
+Asegurado al Sistema Integral de Pensiones y al Seguro Social
+Obligatorio de largo plazo, debiendo presentar al Ministerio
+de Trabajo, junto al Finiquito del Empleado, la certificación
+correspondiente emitida por la Gestora Pública de la Seguridad
+Social de Largo Plazo.
+En caso que el Empleador no hubiere efectuado el pago de las
+Contribuciones al Seguro Social Obligatorio de largo plazo o al
+Sistema Integral
+
+FUENTE 3
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO IV / CAPITULO IV / Artículo 23: - Tendrán derecho al pago del salario por el día domingo no trabajado, los obreros que,
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO IV / CAPITULO IV / Artículo 23: - Tendrán derecho al pago del salario por el día domingo no trabajado, los obreros que,
+- Tendrán derecho al pago del salario por el día domingo no trabajado, los obreros que,
+en el curso de la semana, hubiesen cumplido con su horario semanal completo de trabajo,
+entendiéndose por tal el número semanal de horas, jornadas, días o mitas previsto por la ley o el
+contrato.
+El monto de los salarios del día domingo, no pagados en cada semana por inasistencia injustificada
+al trabajo, será distribuido por el empleador semanalmente, por partes iguales, entre los obreros de
+la empresa que tengan derecho al pago del salario dominical.
+La aplicación del presente a
+
+FUENTE 4
+Norma: Código de Seguridad Social (1956)
+Tipo y número: Código Código de Seguridad Social
+Artículo/sección: TITULO VI / CAPITULO III / ARTÍCULO 221: — Los empleadores deberán pagar mensualmente las cotizaciones a la
+Fuente: PDF local: src/PDF/13_Codigo_de_Seguridad_Social.pdf
+Fecha: No especificada
+Versión del documento: 1
+Documento: 4dea5b43-bcbb-4cfd-895d-6914f3a0082a
+Página: No especificada
+Texto: TITULO VI / CAPITULO III / ARTÍCULO 221: — Los empleadores deberán pagar mensualmente las cotizaciones a la
+— Los empleadores deberán pagar mensualmente las cotizaciones a la
+Caja, en un plazo máximo de 30 días de vencida la mensualidad correspondiente.
+Si el empleador no paga en el plazo antes indicado, será pasible de las siguientes
+sanciones:
+a) Pago de un interés de mora equivalente al porcentaje de interés anual que aplica el
+Banco Central de Bolivia, para préstamos a particulares; y
+b) Pago de una multa equivalente a una fracción o a la totalidad de las cotizaciones
+devengadas. Esta sanción será aplicada de acuerdo a la escala progresiva
+siguiente:
+1 mes de atraso, multa equivalente al
+
+FUENTE 5
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO IV / CAPITULO IV / Artículo 4: - Si el feriado o duelo nacional recayere en el perÍodo de vacación anual que
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO IV / CAPITULO IV / Artículo 4: - Si el feriado o duelo nacional recayere en el perÍodo de vacación anual que
+- Si el feriado o duelo nacional recayere en el perÍodo de vacación anual que
+corresponde al obrero, el empleador está en la obligación de remunerar el salario correspondiente
+a ese día.
+>>>>AREA: LABORAL; INGRESADO: Z.V.J. - 16/05/10 15:05; ULT. ACT.:Z.V.J. - 16/05/10 15:05[18/05/10 00:31][Z.V.J.]<<<<
+
+FUENTE 6
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO II / CAPITULO I / Artículo 13: Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO II / CAPITULO I / Artículo 13: Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono
+Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono
+estará obligado, independientemente del desahucio, a indemnizarle por tiempo de servicios, con la
+suma equivalente a un mes de sueldo o salario por cada año de trabajo continuo y si los servicios
+no alcanzaren a un año, en forma proporcional a los meses trabajados descontando los tres
+primeros que se reputan de prueba. Si el trabajador tuviere más de 8 años de servicios, percibirá la
+indicada indemnización aunque se retire voluntariamente.
+>>>>AREA: LABORAL; INGRESADO: Z.V.J. - 17/05/1
+
+FUENTE 7
+Norma: Código de Seguridad Social (1956)
+Tipo y número: Código Código de Seguridad Social
+Artículo/sección: TITULO VI / CAPITULO III / ARTÍCULO 215: — Para el pago de las cotizaciones mensuales el empleador debe
+Fuente: PDF local: src/PDF/13_Codigo_de_Seguridad_Social.pdf
+Fecha: No especificada
+Versión del documento: 1
+Documento: 4dea5b43-bcbb-4cfd-895d-6914f3a0082a
+Página: No especificada
+Texto: TITULO VI / CAPITULO III / ARTÍCULO 215: — Para el pago de las cotizaciones mensuales el empleador debe
+— Para el pago de las cotizaciones mensuales el empleador debe
+presentar ante la Entidad Gestora el formulario denominado “ RESUMEN MENSUAL DE
+PLANILLAS Y SALARIOS"" el mismo que contendrá los siguientes datos:
+a) Nombre o razón social del empleador,
+b) Número del empleador,
+c) Domicilio del empleador,
+d) Mes y año de la planilla ,
+e) Número de trabajadores,
+f) Total de salarios del mes,
+g) Tasa de aporte,
+h) Monto de la cotización,
+i) Declaración jurada de la veracidad de los datos.
+Los datos consignados en los resúmenes serán la fiel expresión del número de
+trabajadores y de remuneracione
+
+FUENTE 8
+Norma: Decreto Supremo 224 Reglamento LGT
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Título IVDe las Condiciones Generales del Trabajo / Capítulo IDe los días hábiles para el trabajo / Artículo 31: - Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: 7c68e2b1-02fc-451a-98e9-3e3f9ded2077
+Página: No especificada
+Texto: Título IVDe las Condiciones Generales del Trabajo / Capítulo IDe los días hábiles para el trabajo / Artículo 31: - Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios
+- Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios
+en algunas de las excepciones indicadas en el artículo 30, tendrán derecho, a elección del patrono, a una
+compensación de descanso con otro día de la semana en curso o para ser pagados con un 100 % de recargo
+sobre el salario normal.","El sueldo del último mes efectivamente trabajado debe pagarse. Si no se lo pagaron, puedes reclamar el salario adeudado ante tu empleador y, si no hay solución, acudir al Ministerio de Trabajo para solicitar orientación e iniciar el reclamo correspondiente.
+
+### Qué hacer
+
+1. **Reúne pruebas:** contrato o memorándum, boletas de pago, registros de asistencia, mensajes y cualquier documento que demuestre que trabajaste ese mes y cuál era tu salario.
+2. **Solicita el pago por escrito:** identifica el periodo adeudado, el monto que reclamas y conserva constancia de la solicitud.
+3. **Acude al Ministerio de Trabajo** si el empleador no paga o no responde. Lleva tus documentos y pide que te orienten sobre el procedimiento aplicable.
+4. **Si terminó la relación laboral**, distingue el sueldo pendiente de los beneficios sociales: el salario adeudado no se sustituye por el finiquito. Solicita que ambos conceptos se revisen y detallen por separado.
+
+### Fundamento disponible
+
+El contexto normativo recuperado no incluye una disposición específica sobre el plazo o procedimiento para pagar el sueldo mensual impago. Sí contiene el artículo 103 de la Ley 065, que exige al empleador estar al día en determinadas contribuciones al concluir la relación laboral; esa norma se refiere a aportes y no establece por sí sola el pago del salario adeudado. Por ello, no puedo atribuir a las fuentes recuperadas un artículo concreto que regule directamente este reclamo.
+
+Para precisar el monto y orientarte sobre la liquidación, faltaría saber cuánto te debían, qué mes trabajaste, si la relación laboral ya terminó y cómo concluyó (renuncia o despido).","[{""normativa"":""Normativa Beneficios Sociales"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Texto normativo"",""relevance"":0.5161833113489561,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""2"",""id_documento"":""9ef2f4af-e442-4101-b826-ebf8244003a8"",""id_normativa"":""4c3c869e-b2ec-443b-860d-640c8a0f2206"",""pagina"":null},{""normativa"":""Ley 065 de Pensiones"",""tipo"":""Ley"",""numero"":""Ley 065"",""articulo"":""TÍTULO III / CAPÍTULO II / ARTÍCULO 103: (OBLIGATORIEDAD DEL EMPLEADOR CON"",""relevance"":0.5215565009509997,""fuente"":""PDF local: src/PDF/15_Ley_065_Pensiones.pdf"",""fecha"":null,""version"":""1"",""id_documento"":""b0791e3e-bd53-4378-8845-7bb07696dd9d"",""id_normativa"":""3d375949-2725-4e56-8f36-e60ea33efd43"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO IV / CAPITULO IV / Artículo 23: - Tendrán derecho al pago del salario por el día domingo no trabajado, los obreros que,"",""relevance"":0.5436171988280047,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""Código de Seguridad Social (1956)"",""tipo"":""Código"",""numero"":""Código de Seguridad Social"",""articulo"":""TITULO VI / CAPITULO III / ARTÍCULO 221: — Los empleadores deberán pagar mensualmente las cotizaciones a la"",""relevance"":0.5189817219467381,""fuente"":""PDF local: src/PDF/13_Codigo_de_Seguridad_Social.pdf"",""fecha"":null,""version"":""1"",""id_documento"":""4dea5b43-bcbb-4cfd-895d-6914f3a0082a"",""id_normativa"":""81a2ba63-3009-4db1-8d10-1b5e3c8d8661"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO IV / CAPITULO IV / Artículo 4: - Si el feriado o duelo nacional recayere en el perÍodo de vacación anual que"",""relevance"":0.5335403061200418,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO II / CAPITULO I / Artículo 13: Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono"",""relevance"":0.5209632925636197,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""Código de Seguridad Social (1956)"",""tipo"":""Código"",""numero"":""Código de Seguridad Social"",""articulo"":""TITULO VI / CAPITULO III / ARTÍCULO 215: — Para el pago de las cotizaciones mensuales el empleador debe"",""relevance"":0.49279352904958684,""fuente"":""PDF local: src/PDF/13_Codigo_de_Seguridad_Social.pdf"",""fecha"":null,""version"":""1"",""id_documento"":""4dea5b43-bcbb-4cfd-895d-6914f3a0082a"",""id_normativa"":""81a2ba63-3009-4db1-8d10-1b5e3c8d8661"",""pagina"":null},{""normativa"":""Decreto Supremo 224 Reglamento LGT"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Título IVDe las Condiciones Generales del Trabajo / Capítulo IDe los días hábiles para el trabajo / Artículo 31: - Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios"",""relevance"":0.5466719461315193,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""7c68e2b1-02fc-451a-98e9-3e3f9ded2077"",""id_normativa"":""12ed29d5-4162-4900-b55a-8ff72726df3a"",""pagina"":null}]","","{""retrievalStatus"":""pending"",""fragmentReviews"":[{""fragmentId"":""5940c20f-981e-4c3a-9735-d0b5dee098c7"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""135cdefc-ef03-4d15-99c5-ceae56e875ea"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""d12abf10-1afe-454a-a41c-d2453c400b1f"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""57df4e95-7872-4567-931e-b5ac027d85c4"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""417e10d5-3c23-4d6f-a55d-d12b01578811"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""71387d61-cba9-45a9-bf25-df029fd5cb75"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""f570f294-1c80-4281-8fa7-42a142f3af47"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""f27ecf68-a882-462b-988e-46194ac9776b"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""}],""answerStatus"":""pending"",""supportedClaims"":[],""unsupportedClaims"":[],""referencesUsed"":[],""importantOmissions"":[],""inconsistencies"":[],""notes"":""""}"
+"vacaciones","completed","¿Cuántos días de vacación corresponden a un trabajador según su antigüedad y qué normativa regula este derecho?","{""model"":""gpt-6-luna"",""embeddingModel"":""text-embedding-3-small"",""embeddingDimensionsConfigured"":768,""temperature"":0.5,""maxTokens"":1885,""topK"":10,""minRelevance"":0.2,""candidateLimit"":80,""systemPromptSource"":""database"",""rerankingThresholds"":{""minimumScore"":0.45,""relativeScore"":0.8,""semanticOnlyScore"":0.8,""minimumQueryTokenMatches"":2}}","¿Cuántos días de vacación corresponden a un trabajador según su antigüedad y qué normativa regula este derecho? despido indemnización finiquito beneficios sociales desahucio antigüedad salario vacaciones","80","9","true","{""embedding"":1135.2623000000003,""retrieval"":14.670500000000175,""generation"":2516.0199999999986,""total"":3680.8899999999994}","{""embeddingRequests"":1,""embeddingPromptTokens"":48,""embeddingTotalTokens"":48,""generationPromptTokens"":5607,""generationCompletionTokens"":191,""generationTotalTokens"":5798,""generationRequests"":1,""generationResponsesWithUsage"":1}","FUENTE 1
+Norma: Normativa Beneficios Sociales
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Texto normativo
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 2
+Documento: 9ef2f4af-e442-4101-b826-ebf8244003a8
+Página: No especificada
+Texto: Texto normativo
+Normativa sobre Beneficios Sociales
+NORMATIVA SOBRE BENEFICIOS SOCIALES
+Este documento reúne el texto de las normas que rigen los principales beneficios sociales en Bolivia. Debe
+El finiquito es el documento con el que se liquida la relación laboral y los beneficios sociales. El Artículo 84 del
+Decreto Supremo Nº 224 dispone que todo finiquito por accidente de trabajo o enfermedad profesional debe
+Previsión Social.
+El Decreto Supremo Nº 28699, de 1 de mayo de 2006, restablece la estabilidad laboral y regula el pago de
+beneficios sociales ante despido. El Artículo 9 de esa norma establece que el pago de los beneficios sociales
+La indemnización por tiempo de servicios es derech
+
+FUENTE 2
+Norma: Decreto Supremo 224 Reglamento LGT
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Título IVDe las Condiciones Generales del Trabajo / Capítulo IIDe los descansos anuales / Artículo 34: - Las ausencias injustificadas del trabajador podrán ser imputadas por el patrono al período de
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: 7c68e2b1-02fc-451a-98e9-3e3f9ded2077
+Página: No especificada
+Texto: Título IVDe las Condiciones Generales del Trabajo / Capítulo IIDe los descansos anuales / Artículo 34: - Las ausencias injustificadas del trabajador podrán ser imputadas por el patrono al período de
+- Las ausencias injustificadas del trabajador podrán ser imputadas por el patrono al período de
+vacación anual pagada cuando totalicen más de doce días durante el año.
+Capítulo IIIDe la jornada de trabajo
+
+FUENTE 3
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO VI / CAPITULO I / Artículo 73: — Las empresas que tengan más de 80 trabajadores, mantendrán servicio
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO VI / CAPITULO I / Artículo 73: — Las empresas que tengan más de 80 trabajadores, mantendrán servicio
+— Las empresas que tengan más de 80 trabajadores, mantendrán servicio
+permanente medico y botica, sin recargo ni descuento alguno a los empleados y obreros
+de su dependencia. Los patronos en este caso, prestarán esta asistencia tratándose de
+enfermedades profesionales hasta un máximum de 6 meses — si son empleados y de 90
+días — si son obreros; período dentro de los cuales conservarán su cargo y percibirán
+íntegramente sus salarios, produciéndose a su vencimiento la calificación de incapacidad,
+para fines de la indemnización.
+VICEPRESIDENCIA DEL ESTADO
+PRESIDENCIA DE LA ASAMBLEA LEGISL
+
+FUENTE 4
+Norma: DS 522 Quinquenio Indemnizacion
+Tipo y número: Decreto Supremo DS 522
+Artículo/sección: Artículo 4: (CONTINUIDAD DE LA RELACIÓN LABORAL).
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: 89659d64-d008-41b1-b52a-a6624315b770
+Página: No especificada
+Texto: Artículo 4: (CONTINUIDAD DE LA RELACIÓN LABORAL).
+(CONTINUIDAD DE LA RELACIÓN LABORAL).
+I. El pago del quinquenio, de ninguna manera implicará interrupción de la relación laboral, quedando prohibido
+exigir como condición para acceder a éste derecho la renuncia o retiro de la trabajadora o del trabajador.
+II. La trabajadora o el trabajador que haya accedido al pago del quinquenio no pierde su antigüedad para
+efectos de sus derechos con relación al bono de antigüedad y derecho al goce de sus vacaciones.
+III. En caso de que se hayan producido renuncias o retiros bajo las condiciones señaladas en el Parágrafo I
+del presente Artículo, se aplicará la retroactividad de la presente norma en base al 
+
+FUENTE 5
+Norma: Decreto Supremo 224 Reglamento LGT
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Título IVDe las Condiciones Generales del Trabajo / Capítulo IDe los días hábiles para el trabajo / Artículo 31: - Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: 7c68e2b1-02fc-451a-98e9-3e3f9ded2077
+Página: No especificada
+Texto: Título IVDe las Condiciones Generales del Trabajo / Capítulo IDe los días hábiles para el trabajo / Artículo 31: - Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios
+- Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios
+en algunas de las excepciones indicadas en el artículo 30, tendrán derecho, a elección del patrono, a una
+compensación de descanso con otro día de la semana en curso o para ser pagados con un 100 % de recargo
+sobre el salario normal.
+
+FUENTE 6
+Norma: Decreto Supremo 224 Reglamento LGT
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Título VIDe la Asistencia Médica y otras Medidas de Prevención Social / Capítulo IDe la asistencia médica / Artículo 68: - Si la enfermedad no fuese resultante del trabajo y el trabajador tuviera más de un año de
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: 7c68e2b1-02fc-451a-98e9-3e3f9ded2077
+Página: No especificada
+Texto: Título VIDe la Asistencia Médica y otras Medidas de Prevención Social / Capítulo IDe la asistencia médica / Artículo 68: - Si la enfermedad no fuese resultante del trabajo y el trabajador tuviera más de un año de
+- Si la enfermedad no fuese resultante del trabajo y el trabajador tuviera más de un año de
+servicios continuos, conservará su cargo por tres meses, si es empleado, y por treinta días, si es obrero, con
+percepción íntegra de su salario; si tuviera menos de un año y más de seis meses de servicio continuo, por
+treinta y quince días respectivamente, con la percepción del 50 % de su salario. Los anteriores períodos se
+considerarán de asistencia para los fines de antigüedad de servicios.
+
+FUENTE 7
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO II / CAPITULO I / Artículo 2: o.- Derógase los incisos d) y f) del artículo 16 del Código del Trabajo, referentes a
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO II / CAPITULO I / Artículo 2: o.- Derógase los incisos d) y f) del artículo 16 del Código del Trabajo, referentes a
+o.- Derógase los incisos d) y f) del artículo 16 del Código del Trabajo, referentes a
+desahucio e indemnizaciones por inasistencia injustificada de más de tres días y por retiro
+voluntario del trabajador, respectivamente.
+>>>>AREA: LABORAL; INGRESADO: Z.V.J. - 16/05/10 10:10; ULT. ACT.:Z.V.J. - 16/05/10 10:10[17/05/10 11:22][Z.V.J.]<<<<
+
+FUENTE 8
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO IV / CAPITULO II / Artículo 45: — Los trabajadores de empresas que, por su naturaleza, suspenden el
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO IV / CAPITULO II / Artículo 45: — Los trabajadores de empresas que, por su naturaleza, suspenden el
+— Los trabajadores de empresas que, por su naturaleza, suspenden el
+trabajo en ciertas épocas del año, no gozarán de vacaciones, siempre que la interrupción
+no sea menos de 15 días y que durante ella perciban normalmente sus salarios.
+(
+28
+)
+(
+28
+) Complementado por el Decreto Ley de 29 de enero de 1952 en el artículo 2.
+VICEPRESIDENCIA DEL ESTADO
+PRESIDENCIA DE LA ASAMBLEA LEGISLATIVA PLURINACIONAL
+LEY
+24/05/1939
+LEY GENERAL DEL TRABAJO
+Pag. 29 de 51
+TEXTO INOFICIAL. ÀREA LABORAL Y SEGURIDAD SOCIAL
+ESTADO DE VIGENCIA
+Referencia: Artículo 45
+COMPLEMENTADO POR: DECRETO LEY (8425) Art. 2,
+
+FUENTE 9
+Norma: Decreto Supremo 224 Reglamento LGT
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Título IIDel Contrato de Trabajo / Capítulo IDisposiciones generales / Artículo 9: - No habrá lugar a desahucio ni indemnización cuando exista una de las siguientes causales:
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-04","La escala de vacaciones anuales es:
+
+| Antigüedad | Vacación anual |
+|---|---:|
+| De 1 a 5 años | 15 días hábiles |
+| Más de 5 y hasta 10 años | 20 días hábiles |
+| Más de 10 años | 30 días hábiles |
+
+El derecho al descanso anual pagado está regulado por el artículo 44 de la Ley General del Trabajo y el D.S. 3161. La escala se aplica según la antigüedad cumplida. Si hay días de vacaciones acumulados y pendientes de pago, estos deben distinguirse de la vacación anual correspondiente a una sola gestión.
+
+Para compensar vacaciones pendientes, el cálculo monetario suele expresarse como sueldo promedio mensual dividido entre 30 y multiplicado por los días pendientes. En este caso no puedo calcular un monto porque no se proporcionaron salario ni días pendientes.","[{""normativa"":""Normativa Beneficios Sociales"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Texto normativo"",""relevance"":0.6109741103859626,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""2"",""id_documento"":""9ef2f4af-e442-4101-b826-ebf8244003a8"",""id_normativa"":""4c3c869e-b2ec-443b-860d-640c8a0f2206"",""pagina"":null},{""normativa"":""Decreto Supremo 224 Reglamento LGT"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Título IVDe las Condiciones Generales del Trabajo / Capítulo IIDe los descansos anuales / Artículo 34: - Las ausencias injustificadas del trabajador podrán ser imputadas por el patrono al período de"",""relevance"":0.6583850640602011,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""7c68e2b1-02fc-451a-98e9-3e3f9ded2077"",""id_normativa"":""12ed29d5-4162-4900-b55a-8ff72726df3a"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO VI / CAPITULO I / Artículo 73: — Las empresas que tengan más de 80 trabajadores, mantendrán servicio"",""relevance"":0.592761222237675,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""DS 522 Quinquenio Indemnizacion"",""tipo"":""Decreto Supremo"",""numero"":""DS 522"",""articulo"":""Artículo 4: (CONTINUIDAD DE LA RELACIÓN LABORAL)."",""relevance"":0.5867211829163186,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""89659d64-d008-41b1-b52a-a6624315b770"",""id_normativa"":""caecbec6-e8ae-43ec-91aa-d7c9beca4b62"",""pagina"":null},{""normativa"":""Decreto Supremo 224 Reglamento LGT"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Título IVDe las Condiciones Generales del Trabajo / Capítulo IDe los días hábiles para el trabajo / Artículo 31: - Los trabajadores que hubiesen trabajado en días feriados por estar comprendidos sus servicios"",""relevance"":0.6461175886335047,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""7c68e2b1-02fc-451a-98e9-3e3f9ded2077"",""id_normativa"":""12ed29d5-4162-4900-b55a-8ff72726df3a"",""pagina"":null},{""normativa"":""Decreto Supremo 224 Reglamento LGT"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Título VIDe la Asistencia Médica y otras Medidas de Prevención Social / Capítulo IDe la asistencia médica / Artículo 68: - Si la enfermedad no fuese resultante del trabajo y el trabajador tuviera más de un año de"",""relevance"":0.5852093794300283,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""7c68e2b1-02fc-451a-98e9-3e3f9ded2077"",""id_normativa"":""12ed29d5-4162-4900-b55a-8ff72726df3a"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO II / CAPITULO I / Artículo 2: o.- Derógase los incisos d) y f) del artículo 16 del Código del Trabajo, referentes a"",""relevance"":0.614969806719238,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO IV / CAPITULO II / Artículo 45: — Los trabajadores de empresas que, por su naturaleza, suspenden el"",""relevance"":0.607831211307813,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""Decreto Supremo 224 Reglamento LGT"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Título IIDel Contrato de Trabajo / Capítulo IDisposiciones generales / Artículo 9: - No habrá lugar a desahucio ni indemnización cuando exista una de las siguientes causales:"",""relevance"":0.6044100422825545,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""7c68e2b1-02fc-451a-98e9-3e3f9ded2077"",""id_normativa"":""12ed29d5-4162-4900-b55a-8ff72726df3a"",""pagina"":null}]","","{""retrievalStatus"":""pending"",""fragmentReviews"":[{""fragmentId"":""5940c20f-981e-4c3a-9735-d0b5dee098c7"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""0a771355-ad97-4e44-8338-3e9fcb6282a9"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""7f869f81-898b-41d7-8077-3f52d9246a85"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""52f0cf59-135e-4bd7-a756-fe0ffb61bcb2"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""f27ecf68-a882-462b-988e-46194ac9776b"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""2c723081-7f24-4cd3-933b-2ec8e513ff31"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""d02ba19e-339c-4b0e-a621-fc1dcd84b15d"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""d60953fe-2ff9-4fa9-8031-dd419568f153"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""133d62f1-799e-4e2a-83b6-2f54e004b75d"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""}],""answerStatus"":""pending"",""supportedClaims"":[],""unsupportedClaims"":[],""referencesUsed"":[],""importantOmissions"":[],""inconsistencies"":[],""notes"":""""}"
+"indemnizacion","completed","Explícame cómo se regula la indemnización por tiempo de servicios en Bolivia y qué normativa establece este derecho.","{""model"":""gpt-6-luna"",""embeddingModel"":""text-embedding-3-small"",""embeddingDimensionsConfigured"":768,""temperature"":0.5,""maxTokens"":1885,""topK"":10,""minRelevance"":0.2,""candidateLimit"":80,""systemPromptSource"":""database"",""rerankingThresholds"":{""minimumScore"":0.45,""relativeScore"":0.8,""semanticOnlyScore"":0.8,""minimumQueryTokenMatches"":2}}","Explícame cómo se regula la indemnización por tiempo de servicios en Bolivia y qué normativa establece este derecho. despido indemnización finiquito beneficios sociales desahucio antigüedad salario vacaciones","80","1","true","{""embedding"":391.622199999998,""retrieval"":16.80500000000029,""generation"":3476.880799999999,""total"":3907.706199999997}","{""embeddingRequests"":1,""embeddingPromptTokens"":45,""embeddingTotalTokens"":45,""generationPromptTokens"":3356,""generationCompletionTokens"":237,""generationTotalTokens"":3593,""generationRequests"":1,""generationResponsesWithUsage"":1}","FUENTE 1
+Norma: Normativa Beneficios Sociales
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Texto normativo
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 2
+Documento: 9ef2f4af-e442-4101-b826-ebf8244003a8
+Página: No especificada
+Texto: Texto normativo
+Normativa sobre Beneficios Sociales
+NORMATIVA SOBRE BENEFICIOS SOCIALES
+Este documento reúne el texto de las normas que rigen los principales beneficios sociales en Bolivia. Debe
+El finiquito es el documento con el que se liquida la relación laboral y los beneficios sociales. El Artículo 84 del
+Decreto Supremo Nº 224 dispone que todo finiquito por accidente de trabajo o enfermedad profesional debe
+Previsión Social.
+El Decreto Supremo Nº 28699, de 1 de mayo de 2006, restablece la estabilidad laboral y regula el pago de
+beneficios sociales ante despido. El Artículo 9 de esa norma establece que el pago de los beneficios sociales
+La indemnización por tiempo de servicios es derech","En Bolivia, la indemnización por tiempo de servicios es un beneficio social que compensa la antigüedad laboral. Su fundamento principal es el artículo 13 de la Ley General del Trabajo (LGT) y el Decreto Supremo N.º 110.
+
+En términos generales, equivale a un mes de sueldo por cada año de trabajo continuo, más la proporción correspondiente a meses y días trabajados. Para el cálculo se toma como base el promedio de los tres últimos salarios. El derecho se genera una vez cumplidos 90 días de servicio y puede corresponder tanto si la relación termina por despido como si concluye por renuncia voluntaria.
+
+La indemnización es distinta del desahucio: este último equivale a tres meses de sueldo y, conforme al artículo 12 de la LGT y al D.S. N.º 28699, corresponde en caso de despido injustificado o intempestivo, no por renuncia voluntaria.
+
+La consulta no incluye fechas de ingreso y retiro, los tres últimos salarios ni la causal de desvinculación. Por eso no es posible estimar un monto. Si desea un cálculo, comparta esos datos.","[{""normativa"":""Normativa Beneficios Sociales"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Texto normativo"",""relevance"":0.7552461111820966,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""2"",""id_documento"":""9ef2f4af-e442-4101-b826-ebf8244003a8"",""id_normativa"":""4c3c869e-b2ec-443b-860d-640c8a0f2206"",""pagina"":null}]","","{""retrievalStatus"":""pending"",""fragmentReviews"":[{""fragmentId"":""5940c20f-981e-4c3a-9735-d0b5dee098c7"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""}],""answerStatus"":""pending"",""supportedClaims"":[],""unsupportedClaims"":[],""referencesUsed"":[],""importantOmissions"":[],""inconsistencies"":[],""notes"":""""}"
+"liquidacion-varios-conceptos","completed","Si un trabajador es despedido y tiene salarios pendientes, vacaciones no utilizadas y aguinaldo proporcional, ¿qué conceptos deben considerarse en su liquidación?","{""model"":""gpt-6-luna"",""embeddingModel"":""text-embedding-3-small"",""embeddingDimensionsConfigured"":768,""temperature"":0.5,""maxTokens"":1885,""topK"":10,""minRelevance"":0.2,""candidateLimit"":80,""systemPromptSource"":""database"",""rerankingThresholds"":{""minimumScore"":0.45,""relativeScore"":0.8,""semanticOnlyScore"":0.8,""minimumQueryTokenMatches"":2}}","Si un trabajador es despedido y tiene salarios pendientes, vacaciones no utilizadas y aguinaldo proporcional, ¿qué conceptos deben considerarse en su liquidación? despido indemnización finiquito beneficios sociales desahucio antigüedad salario vacaciones","80","6","true","{""embedding"":463.3761999999988,""retrieval"":12.01050000000032,""generation"":4039.739700000002,""total"":4525.941500000001}","{""embeddingRequests"":1,""embeddingPromptTokens"":60,""embeddingTotalTokens"":60,""generationPromptTokens"":4742,""generationCompletionTokens"":362,""generationTotalTokens"":5104,""generationRequests"":1,""generationResponsesWithUsage"":1}","FUENTE 1
+Norma: Decreto Supremo 224 Reglamento LGT
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Título IIDel Contrato de Trabajo / Capítulo IDisposiciones generales / Artículo 8: - Cuando fuere retirado el trabajador por causal ajena a su voluntad, el patrono estará obligado,
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: 7c68e2b1-02fc-451a-98e9-3e3f9ded2077
+Página: No especificada
+Texto: Título IIDel Contrato de Trabajo / Capítulo IDisposiciones generales / Artículo 8: - Cuando fuere retirado el trabajador por causal ajena a su voluntad, el patrono estará obligado,
+- Cuando fuere retirado el trabajador por causal ajena a su voluntad, el patrono estará obligado,
+independientemente del desahucio, a indemnizarle por tiempo de servicios, con la suma equivalente a un mes
+de sueldo o salario por cada año de trabajo continuo; y si los servicios no alcanzaren a un año, en forma
+proporcional a los meses trabajados, descontando los tres primeros meses, que se reputan de prueba;
+excepto en los contratos de trabajo por tiempo determinado, que no sufrirán ningún descuento de tiempo. Se
+r
+
+FUENTE 2
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO II / CAPITULO I / Artículo 13: Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO II / CAPITULO I / Artículo 13: Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono
+Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono
+estará obligado, independientemente del desahucio, a indemnizarle por tiempo de servicios, con la
+suma equivalente a un mes de sueldo o salario por cada año de trabajo continuo y si los servicios
+no alcanzaren a un año, en forma proporcional a los meses trabajados descontando los tres
+primeros que se reputan de prueba. Si el trabajador tuviere más de 8 años de servicios, percibirá la
+indicada indemnización aunque se retire voluntariamente.
+>>>>AREA: LABORAL; INGRESADO: Z.V.J. - 17/05/1
+
+FUENTE 3
+Norma: DS 28699 Finiquito Estabilidad Laboral
+Tipo y número: Decreto Supremo DS 28699
+Artículo/sección: CAPITULO III / ARTICULO 10: (BENEFICIOS SOCIALES O REINCORPORACION).
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: cf3d2f59-33e0-4d04-82fa-0dce13378e7c
+Página: No especificada
+Texto: CAPITULO III / ARTICULO 10: (BENEFICIOS SOCIALES O REINCORPORACION).
+(BENEFICIOS SOCIALES O REINCORPORACION).
+I. Cuando el trabajador sea despedido por causas no
+contempladas en el Artículo 16 de la Ley General del Trabajo,
+podrá optar por el pago de los beneficios sociales o por su
+reincorporación.
+II. Cuando el trabajador opte por los beneficios sociales, el
+empleador está obligado a cancelar los mismos además de los
+beneficios y otros derechos que le corresponda, en el tiempo
+y condiciones señaladas en el artículo séptimo de la presente
+ley.
+III. En caso de que el trabajador opte por su
+reincorporación, podrá recurrir a este efecto ante el
+Ministerio de Trabajo, donde una vez probado el d
+
+FUENTE 4
+Norma: DS 522 Quinquenio Indemnizacion
+Tipo y número: Decreto Supremo DS 522
+Artículo/sección: Artículo 4: (CONTINUIDAD DE LA RELACIÓN LABORAL).
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: 89659d64-d008-41b1-b52a-a6624315b770
+Página: No especificada
+Texto: Artículo 4: (CONTINUIDAD DE LA RELACIÓN LABORAL).
+(CONTINUIDAD DE LA RELACIÓN LABORAL).
+I. El pago del quinquenio, de ninguna manera implicará interrupción de la relación laboral, quedando prohibido
+exigir como condición para acceder a éste derecho la renuncia o retiro de la trabajadora o del trabajador.
+II. La trabajadora o el trabajador que haya accedido al pago del quinquenio no pierde su antigüedad para
+efectos de sus derechos con relación al bono de antigüedad y derecho al goce de sus vacaciones.
+III. En caso de que se hayan producido renuncias o retiros bajo las condiciones señaladas en el Parágrafo I
+del presente Artículo, se aplicará la retroactividad de la presente norma en base al 
+
+FUENTE 5
+Norma: DS 110 Indemnizacion
+Tipo y número: Decreto Supremo DS 110
+Artículo/sección: Artículo 2: (INDEMNIZACIÓN POR TIEMPO DE SERVICIOS).
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 1
+Documento: f51b8401-0bd8-4223-aff2-0ad455ac046c
+Página: No especificada
+Texto: Artículo 2: (INDEMNIZACIÓN POR TIEMPO DE SERVICIOS).
+a un sueldo por cada año de trabajo continuo, o en forma proporcional a los meses trabajados cuando no se
+II. La indemnización por tiempo de servicios corresponde cuando la trabajadora o el trabajador hubiesen
+
+FUENTE 6
+Norma: Indemnizacion
+Tipo y número: Decreto Supremo 110
+Artículo/sección: Artículo 2: (INDEMNIZACIÓN POR TIEMPO DE SERVICIOS).
+Fuente: gaceta
+Fecha: Wed Oct 28 2026 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 3
+Documento: 92f42ebd-6c02-41b3-a457-08bd5d0b7328
+Página: No especificada
+Texto: Artículo 2: (INDEMNIZACIÓN POR TIEMPO DE SERVICIOS).
+a un sueldo por cada año de trabajo continuo, o en forma proporcional a los meses trabajados cuando no se
+II. La indemnización por tiempo de servicios corresponde cuando la trabajadora o el trabajador hubiesen","En una liquidación por despido deben revisarse, según corresponda, estos conceptos:
+
+- **Sueldos devengados:** remuneración por los días ya trabajados que aún no se pagaron.
+- **Indemnización por tiempo de servicios:** un sueldo por cada año continuo y la proporción que corresponda por meses trabajados. El art. 13 de la Ley General del Trabajo establece esta indemnización; el D.S. 110 regula su procedencia al cumplirse más de 90 días de servicio.
+- **Desahucio:** si el despido fue injustificado o intempestivo y sin preaviso, corresponde el equivalente a tres meses de sueldo, conforme al art. 12 de la LGT y al D.S. 28699.
+- **Vacaciones pendientes:** pago de los días no utilizados. El art. 44 de la LGT y el D.S. 3161 establecen la escala anual según antigüedad: 15 días hábiles de 1 a 5 años, 20 días de 5 a 10 y 30 días para más de 10 años. Si existen días acumulados pendientes, deben identificarse para determinar el monto.
+- **Aguinaldo proporcional:** la parte correspondiente al tiempo trabajado en la gestión, si aún no fue pagada.
+
+El total depende de las fechas exactas de ingreso y retiro, los tres últimos salarios, los días de vacaciones pendientes y la causal concreta del despido. No es posible calcular un monto con los datos proporcionados. Para estimarlo, comparta esos datos y señale si el despido fue injustificado o intempestivo y si hubo preaviso. La estimación no sustituye la revisión de una liquidación oficial.","[{""normativa"":""Decreto Supremo 224 Reglamento LGT"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Título IIDel Contrato de Trabajo / Capítulo IDisposiciones generales / Artículo 8: - Cuando fuere retirado el trabajador por causal ajena a su voluntad, el patrono estará obligado,"",""relevance"":0.6491589755929081,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""7c68e2b1-02fc-451a-98e9-3e3f9ded2077"",""id_normativa"":""12ed29d5-4162-4900-b55a-8ff72726df3a"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO II / CAPITULO I / Artículo 13: Cuando fuere retirado el empleado u obrero por causal ajena a su voluntad, el patrono"",""relevance"":0.6279924893522495,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""DS 28699 Finiquito Estabilidad Laboral"",""tipo"":""Decreto Supremo"",""numero"":""DS 28699"",""articulo"":""CAPITULO III / ARTICULO 10: (BENEFICIOS SOCIALES O REINCORPORACION)."",""relevance"":0.6010636598168756,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""cf3d2f59-33e0-4d04-82fa-0dce13378e7c"",""id_normativa"":""872bed4f-27d3-418c-add9-65d945fa1ad9"",""pagina"":null},{""normativa"":""DS 522 Quinquenio Indemnizacion"",""tipo"":""Decreto Supremo"",""numero"":""DS 522"",""articulo"":""Artículo 4: (CONTINUIDAD DE LA RELACIÓN LABORAL)."",""relevance"":0.575505679418814,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""89659d64-d008-41b1-b52a-a6624315b770"",""id_normativa"":""caecbec6-e8ae-43ec-91aa-d7c9beca4b62"",""pagina"":null},{""normativa"":""DS 110 Indemnizacion"",""tipo"":""Decreto Supremo"",""numero"":""DS 110"",""articulo"":""Artículo 2: (INDEMNIZACIÓN POR TIEMPO DE SERVICIOS)."",""relevance"":0.5518529123750072,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""1"",""id_documento"":""f51b8401-0bd8-4223-aff2-0ad455ac046c"",""id_normativa"":""0c05b2b7-56fe-450c-8c1b-2337ba4e2cb4"",""pagina"":null},{""normativa"":""Indemnizacion"",""tipo"":""Decreto Supremo"",""numero"":""110"",""articulo"":""Artículo 2: (INDEMNIZACIÓN POR TIEMPO DE SERVICIOS)."",""relevance"":0.5518519070831044,""fuente"":""gaceta"",""fecha"":""2026-10-28T04:00:00.000Z"",""version"":""3"",""id_documento"":""92f42ebd-6c02-41b3-a457-08bd5d0b7328"",""id_normativa"":""22bfe374-3c2b-4e38-89d6-9eb2d3cad30f"",""pagina"":null}]","","{""retrievalStatus"":""pending"",""fragmentReviews"":[{""fragmentId"":""a1591236-dd21-4da1-9bf3-a34b6faa9879"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""71387d61-cba9-45a9-bf25-df029fd5cb75"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""d2c7bbd6-40db-45c9-9bd9-2d915c112e40"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""52f0cf59-135e-4bd7-a756-fe0ffb61bcb2"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""e4299e9a-1688-424d-800b-df247b7fc1e2"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""f2195a05-047d-4874-b6bc-3a1acc765074"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""}],""answerStatus"":""pending"",""supportedClaims"":[],""unsupportedClaims"":[],""referencesUsed"":[],""importantOmissions"":[],""inconsistencies"":[],""notes"":""""}"
+"consulta-sin-respaldo-marte","completed","¿Qué normativa laboral boliviana regula los derechos de trabajadores contratados para realizar actividades en colonias humanas de Marte?","{""model"":""gpt-6-luna"",""embeddingModel"":""text-embedding-3-small"",""embeddingDimensionsConfigured"":768,""temperature"":0.5,""maxTokens"":1885,""topK"":10,""minRelevance"":0.2,""candidateLimit"":80,""systemPromptSource"":""database"",""rerankingThresholds"":{""minimumScore"":0.45,""relativeScore"":0.8,""semanticOnlyScore"":0.8,""minimumQueryTokenMatches"":2}}","¿Qué normativa laboral boliviana regula los derechos de trabajadores contratados para realizar actividades en colonias humanas de Marte? jornada laboral horario trabajo normativa laboral","80","4","true","{""embedding"":387.55509999999776,""retrieval"":14.819800000001123,""generation"":3448.4329,""total"":3868.0903}","{""embeddingRequests"":1,""embeddingPromptTokens"":41,""embeddingTotalTokens"":41,""generationPromptTokens"":3250,""generationCompletionTokens"":228,""generationTotalTokens"":3478,""generationRequests"":1,""generationResponsesWithUsage"":1}","FUENTE 1
+Norma: Decreto Supremo N° 5516 - Incremento del Salario Mínimo Nacional
+Tipo y número: Decreto Supremo 5516
+Artículo/sección: ARTÍCULO 21: (NEGOCIACIÓN SALARIAL EN EL MARCO DE LA LEGALIDAD LABORAL).
+Fuente: https://www.gacetaoficialdebolivia.gob.bo/normas/verGratis_gob/281033
+Fecha: Tue Jan 13 2026 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 2
+Documento: cbed21ee-dfec-42ba-b81d-43428f6e0de9
+Página: No especificada
+Texto: ARTÍCULO 21: (NEGOCIACIÓN SALARIAL EN EL MARCO DE LA LEGALIDAD LABORAL).
+(NEGOCIACIÓN SALARIAL EN EL MARCO DE LA LEGALIDAD LABORAL).
+I. Se reconoce y garantiza la negociación del salario entre empleadores y trabajadores, de manera individual o
+colectiva, como expresión de la autonomía de la voluntad, siempre que se respeten los límites y garantías establecidos en
+el ordenamiento jurídico boliviano.
+II. La negociación salarial deberá observar obligatoriamente los siguientes principios y condiciones:
+a. Respeto al Salario Mínimo Nacional, el cual constituye el piso inderogable de remuneración y no podrá ser
+disminuido, ni directa, ni indirectamente bajo ninguna modalidad contractual;
+b. Cumpli
+
+FUENTE 2
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO I / Artículo 3: o. — En ninguna empresa o establecimiento, el número de trabajadores
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO I / Artículo 3: o. — En ninguna empresa o establecimiento, el número de trabajadores
+o. — En ninguna empresa o establecimiento, el número de trabajadores
+extranjeros podrá exceder del 15 % del total y comprenderá exclusivamente a técnicos. El
+personal femenino tampoco podrá exceder del 45 %, en las empresas o establecimientos
+que, por su índole, no requieran usar del trabajo de éstas en una mayor proporción. Se
+requiere ser de nacionalidad boliviana para desempeñar las funciones de Director, Ad-
+ministrador, Consejero y Representante en las instituciones del Estado y en las
+particulares cuya actividad se relacione directamente con los intereses del Estado,
+particularmente en el orden 
+
+FUENTE 3
+Norma: Normativa Beneficios Sociales
+Tipo y número: Decreto Supremo Normativa laboral boliviana
+Artículo/sección: Texto normativo
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 2
+Documento: 9ef2f4af-e442-4101-b826-ebf8244003a8
+Página: No especificada
+Texto: Texto normativo
+Normativa sobre Beneficios Sociales
+NORMATIVA SOBRE BENEFICIOS SOCIALES
+Este documento reúne el texto de las normas que rigen los principales beneficios sociales en Bolivia. Debe
+El finiquito es el documento con el que se liquida la relación laboral y los beneficios sociales. El Artículo 84 del
+Decreto Supremo Nº 224 dispone que todo finiquito por accidente de trabajo o enfermedad profesional debe
+Previsión Social.
+El Decreto Supremo Nº 28699, de 1 de mayo de 2006, restablece la estabilidad laboral y regula el pago de
+beneficios sociales ante despido. El Artículo 9 de esa norma establece que el pago de los beneficios sociales
+La indemnización por tiempo de servicios es derech
+
+FUENTE 4
+Norma: Ley General del Trabajo
+Tipo y número: Ley Normativa laboral boliviana
+Artículo/sección: TITULO VI / CAPITULO IV / Artículo 78: — Las empresas que tengan más de 500 trabajadores, subvendrán los
+Fuente: Archivo PDF local de Consulta Laboral Bolivia
+Fecha: Mon Jan 01 2024 00:00:00 GMT-0400 (hora de Bolivia)
+Versión del documento: 6
+Documento: 2e55cce8-93e9-45df-bd40-324049e40860
+Página: No especificada
+Texto: TITULO VI / CAPITULO IV / Artículo 78: — Las empresas que tengan más de 500 trabajadores, subvendrán los
+— Las empresas que tengan más de 500 trabajadores, subvendrán los
+gastos para que un trabajador o el hijo de un trabajador, siga estudios de
+perfeccionamiento técnico en centros de enseñanza nacionales o extranjeros. El
+Beneficiado deberá ser boliviano y podrá ser escogido por patrono o a indicación del
+sindicato. La pensión se suspenderá por conclusión de los estudios o reprobación en
+exámenes. En ambos casos el patrono deberá subvencionar a otro trabajador.
+(
+42
+) Complementado por la Ley de 6 de noviembre de 1945 en el artículo primero.
+VICEPRESIDENCIA DEL ESTADO
+PRESIDENCIA DE LA ASAM","No se recuperó una norma boliviana que regule específicamente el trabajo en colonias humanas de Marte. Por tanto, no puedo afirmar que exista un régimen laboral especial para esas actividades.
+
+Las fuentes disponibles solo permiten identificar normas laborales bolivianas generales: la Ley General del Trabajo y el D.S. N.º 28699 sobre beneficios sociales ante despido. El fragmento recuperado de la LGT, artículo 3, se refiere a límites de contratación de trabajadores extranjeros; no establece reglas para trabajo en Marte. Tampoco se recuperó el texto de disposiciones sobre jornada u horario que permita fundamentar esos aspectos.
+
+En consecuencia, si la relación laboral está sujeta al ordenamiento boliviano, habría que analizarla conforme a la normativa laboral general aplicable y a las condiciones concretas del contrato. La consulta no indica quién contrata, dónde se celebra o ejecuta el contrato, ni qué ley se pactó; esos datos son necesarios para determinar si corresponde aplicar la legislación boliviana. No es posible concluir, solo por tratarse de una colonia en Marte, qué jurisdicción regiría.","[{""normativa"":""Decreto Supremo N° 5516 - Incremento del Salario Mínimo Nacional"",""tipo"":""Decreto Supremo"",""numero"":""5516"",""articulo"":""ARTÍCULO 21: (NEGOCIACIÓN SALARIAL EN EL MARCO DE LA LEGALIDAD LABORAL)."",""relevance"":0.5897391039287663,""fuente"":""https://www.gacetaoficialdebolivia.gob.bo/normas/verGratis_gob/281033"",""fecha"":""2026-01-13T04:00:00.000Z"",""version"":""2"",""id_documento"":""cbed21ee-dfec-42ba-b81d-43428f6e0de9"",""id_normativa"":""1e9f8411-e692-4b9c-b5c8-b5109684abe7"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO I / Artículo 3: o. — En ninguna empresa o establecimiento, el número de trabajadores"",""relevance"":0.606913360976803,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null},{""normativa"":""Normativa Beneficios Sociales"",""tipo"":""Decreto Supremo"",""numero"":""Normativa laboral boliviana"",""articulo"":""Texto normativo"",""relevance"":0.5674473238928779,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""2"",""id_documento"":""9ef2f4af-e442-4101-b826-ebf8244003a8"",""id_normativa"":""4c3c869e-b2ec-443b-860d-640c8a0f2206"",""pagina"":null},{""normativa"":""Ley General del Trabajo"",""tipo"":""Ley"",""numero"":""Normativa laboral boliviana"",""articulo"":""TITULO VI / CAPITULO IV / Artículo 78: — Las empresas que tengan más de 500 trabajadores, subvendrán los"",""relevance"":0.5614111411098142,""fuente"":""Archivo PDF local de Consulta Laboral Bolivia"",""fecha"":""2024-01-01T04:00:00.000Z"",""version"":""6"",""id_documento"":""2e55cce8-93e9-45df-bd40-324049e40860"",""id_normativa"":""f1f9b158-d611-44c1-a060-6e4553e64116"",""pagina"":null}]","","{""retrievalStatus"":""pending"",""fragmentReviews"":[{""fragmentId"":""8177e594-bf92-4c79-8f9d-a48645f3e1ff"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""dd289744-fd20-4667-a210-6e679b878e55"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""5940c20f-981e-4c3a-9735-d0b5dee098c7"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""},{""fragmentId"":""101ec310-d6f6-42cf-b31d-4cc557e984fa"",""topicalRelevance"":null,""legallySufficient"":null,""redundant"":null,""notes"":""""}],""answerStatus"":""pending"",""supportedClaims"":[],""unsupportedClaims"":[],""referencesUsed"":[],""importantOmissions"":[],""inconsistencies"":[],""notes"":""""}"

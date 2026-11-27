@@ -12,7 +12,7 @@ Esta guía sirve para preparar la demostración de **Consulta Laboral Bolivia** 
 
 ### Explicación de 2 minutos
 
-> “La persona inicia sesión y accede a módulos protegidos. En el chat puede hacer una consulta laboral, recibir la respuesta del agente y revisar referencias normativas cuando el backend las devuelve. También puede abrir conversaciones anteriores. En Documentos hay doce plantillas, formularios específicos y una vista previa en vivo; se puede exportar a PDF o DOCX. La ubicación es opcional: se puede intentar detectar o ingresar manualmente el departamento y municipio para el encabezado. En Cálculos laborales se ingresan fechas, causal, los tres últimos salarios y días pendientes de vacaciones; el backend devuelve una estimación desglosada. El Historial reúne conversaciones, cálculos y documentos vinculados al usuario. Los resultados dependen de la información ingresada y de la normativa indexada/configurada, por lo que se presentan con límites claros.”
+> “La persona inicia sesión y accede a módulos protegidos. En el chat puede hacer una consulta laboral, recibir la respuesta del agente y revisar referencias normativas cuando el backend las devuelve. También puede abrir conversaciones anteriores. En Documentos hay nueve plantillas seleccionables, formularios específicos y una vista previa en vivo; se puede exportar a PDF o DOCX. La ubicación es opcional: se puede intentar detectar o ingresar manualmente el departamento y municipio para el encabezado. En Cálculos laborales se ingresan fechas, causal, los tres últimos salarios y días pendientes de vacaciones; el backend devuelve una estimación desglosada. El Historial reúne conversaciones, cálculos y documentos vinculados al usuario. Los resultados dependen de la información ingresada y de la normativa indexada/configurada, por lo que se presentan con límites claros.”
 
 ## 2. Cómo iniciar y recorrer la demo
 
@@ -33,7 +33,7 @@ Esta guía sirve para preparar la demostración de **Consulta Laboral Bolivia** 
 | 1 | Inicio de sesión (`/login`) | Acceso a funciones protegidas | Formulario de autenticación |
 | 2 | Chat (`/chat`) | **OE8 / RF20:** interacción con el agente | Mensajes, carga, respuesta, conversaciones y caja de consulta |
 | 3 | Respuesta del chat | **OE8 / RF21:** presentar respuesta y referencias disponibles | Respuesta, referencias devueltas por backend, copiar y descargar |
-| 4 | Documentos (`/documents`) | Generación de borradores laborales | Catálogo de 12 plantillas, búsqueda, filtros, formulario y vista previa |
+| 4 | Documentos (`/documents`) | Generación de borradores laborales | Catálogo de 9 plantillas, búsqueda, filtros, formulario y vista previa |
 | 5 | Ubicación del documento | Completar el encabezado de forma opcional | Detección o selección manual de departamento y municipio |
 | 6 | Cálculos laborales (`/calculator`) | Estimación de conceptos laborales | Entradas, validación, promedio salarial y desglose |
 | 7 | Historial (`/history`) | Consultar información guardada para el usuario | Conversaciones, cálculos y documentos, si ya existen |
@@ -108,11 +108,13 @@ Esta guía sirve para preparar la demostración de **Consulta Laboral Bolivia** 
 ### Documentos laborales
 
 - **Ruta:** `/documents`
-- **Catálogo:** 12 plantillas definidas en [laborDocuments.ts](./src/utils/laborDocuments.ts).
+- **Catálogo:** 9 plantillas seleccionables: carta de renuncia; solicitudes de vacaciones, permiso laboral, pago de beneficios sociales, certificado de trabajo y pago de finiquito; reclamos por salarios impagos y beneficios sociales; y constancia de trabajo.
 - **Funciones:** buscar, filtrar por categoría, seleccionar plantilla, completar campos, validar y ver la vista previa en vivo.
 - **Exportación:** PDF o DOCX; cuando se exporta correctamente se intenta guardar el borrador en el historial.
 - **Ubicación:** se intenta obtener con geolocalización y geocodificación inversa; también se puede elegir departamento y escribir municipio. Se incorpora al campo de ciudad del encabezado al confirmarla.
-- **Importante:** la ubicación del encabezado no representa automáticamente el lugar de trabajo ni el de una denuncia.
+- **Alcance de renuncia y finiquito:** la carta de renuncia comunica la decisión de terminar la relación laboral. Para finiquito, el catálogo genera una solicitud de revisión y pago; el cálculo laboral es una estimación orientativa, no una liquidación oficial.
+- **Denuncias:** no hay una plantilla de denuncia seleccionable en el catálogo actual. Los reclamos por salarios o beneficios sociales son borradores para solicitar revisión y no equivalen a una denuncia formal presentada ante una autoridad.
+- **Importante:** la ubicación del encabezado no determina el lugar de trabajo ni la autoridad competente para presentar un reclamo.
 - **Plantillas:** son modelos y borradores; no garantizan validez jurídica, aceptación o resultado favorable.
 
 ### Cálculos laborales
@@ -256,7 +258,10 @@ Porque dependen de datos declarados, reglas implementadas y antecedentes que el 
 ### Documentos
 
 **¿Cuántas plantillas hay?**  
-Doce tipos de documentos laborales, con búsqueda y filtros por categoría.
+Nueve tipos seleccionables: carta de renuncia; cinco solicitudes (vacaciones, permiso laboral, pago de beneficios sociales, certificado de trabajo y pago de finiquito); dos reclamos (salarios impagos y beneficios sociales); y constancia de trabajo.
+
+**¿Se genera una denuncia formal o una liquidación de finiquito?**  
+No. El catálogo no incluye una plantilla de denuncia formal. Para finiquito genera una solicitud de revisión y pago; el módulo de cálculos ofrece una estimación orientativa, no una liquidación oficial. Los reclamos laborales disponibles son borradores y no acreditan que se haya presentado una denuncia ante una autoridad.
 
 **¿La vista previa se crea al pulsar un botón?**  
 No; se actualiza al seleccionar el tipo y mientras se completan los campos.
@@ -272,6 +277,9 @@ PDF y DOCX, según las funciones disponibles del módulo.
 
 **¿El documento ya es oficial o está presentado?**  
 No. Es un borrador descargable; no se presenta automáticamente ante una empresa o autoridad.
+
+**¿Se guarda todo el contenido del documento en la base de datos?**  
+No. Se guardan exclusivamente los datos ingresados por el usuario (CI, fechas, motivos, cargos, empresa) en la columna datos_formulario (JSONB). Con esos datos estructurados y la plantilla asociada (id_tipo), el sistema regenera el documento cuantas veces se necesite para previsualizarlo o exportarlo a PDF y DOCX, evitando duplicar texto estático en la base de datos.
 
 ### Cálculos
 

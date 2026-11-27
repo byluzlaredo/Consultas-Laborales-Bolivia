@@ -1,7 +1,16 @@
+export type NormativaTipo =
+  | 'Ley'
+  | 'Decreto Supremo'
+  | 'Resolución Ministerial'
+  | 'Código'
+  | 'Decreto Ley'
+  | 'Jurisprudencia'
+  | 'Instructivo';
+
 // DTO para carga de normativa
 export interface UploadNormativaDto {
   titulo: string;
-  tipo: 'Ley' | 'Decreto Supremo' | 'Resolución Ministerial';
+  tipo: NormativaTipo;
   numero: string;
   fuente: string;
   fecha_publicacion: string; // YYYY-MM-DD
@@ -10,7 +19,7 @@ export interface UploadNormativaDto {
 // DTO para actualizar normativa
 export interface UpdateNormativaDto {
   titulo?: string;
-  tipo?: 'Ley' | 'Decreto Supremo' | 'Resolución Ministerial';
+  tipo?: NormativaTipo;
   numero?: string;
   fuente?: string;
   fecha_publicacion?: string;

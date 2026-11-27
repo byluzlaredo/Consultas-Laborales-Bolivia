@@ -15,10 +15,12 @@ export interface IngestNormativaInput {
   tipo: string;
   numero: string;
   fuente: string;
-  fechaPublicacion: string;
+  fechaPublicacion: string | null;
   filePath: string;
   fileName: string;
   sizeMb: number;
+  extractedText?: string;
+  pageCount?: number;
 }
 
 const splitIntoArticles = (text: string): Array<{ numero: number; titulo: string; texto: string }> => {
@@ -64,8 +66,20 @@ export const ingestNormativaPdf = async (input: IngestNormativaInput) => {
   if (!fileValidation.valid) {
     throw new Error(fileValidation.message || 'Formato de archivo no válido. Solo se permiten archivos PDF');
   }
-  const pdfData = await pdfParse(fileBuffer);
-  const fullText = pdfData.text || '';
+  const suppliedText = input.extractedText?.trim();
+  let parsedText = '';
+  let parsedPageCount = 0;
+  try {
+    const pdfData = await pdfParse(fileBuffer);
+    parsedText = pdfData.text || '';
+    parsedPageCount = pdfData.numpages || 0;
+  } catch (error) {
+    if (!suppliedText) throw error;
+  }
+  const fullText = parsedText.trim() ? parsedText : suppliedText || '';
+  if (!fullText.trim()) {
+    throw new Error('No se pudo extraer texto del PDF.');
+  }
   const articleChunks = splitIntoArticles(fullText);
 
   const idNormativa = uuidv4();
@@ -102,7 +116,7 @@ export const ingestNormativaPdf = async (input: IngestNormativaInput) => {
       nombreArchivo,
       `supabase://${SupabaseStorageService.bucket}/${objectPath}`,
       fullText,
-      pdfData.numpages || 1,
+      parsedPageCount || input.pageCount || 1,
       SupabaseStorageService.bucket,
       objectPath,
     ]);

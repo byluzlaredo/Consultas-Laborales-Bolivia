@@ -17,6 +17,7 @@
     "test:caja-blanca": "tsx --test \"server/Pruebas/CajaBlanca/*.test.ts\"",
     "test:seguridad": "tsx --test \"server/Pruebas/Seguridad/**/*.test.ts\"",
     "test:pipeline": "tsx --env-file=.env server/scripts/testPipeline.ts",
+    "evaluate:rag": "tsx --env-file=.env server/scripts/evaluateRag.ts",
     "import:pdfs": "tsx --env-file=.env server/scripts/importAllPdfs.ts",
     "vectorize:pdfs": "tsx --env-file=.env server/scripts/vectorizeAllDocuments.ts",
     "worker:legal": "tsx --env-file=.env server/scripts/legalProcessingWorker.ts",

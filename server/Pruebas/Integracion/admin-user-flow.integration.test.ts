@@ -48,10 +48,25 @@ test('flujo completo de creación, acceso y separación de cuentas administrativ
   const testId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const adminEmail = `qa-admin-${testId}@example.invalid`;
   const userEmail = `qa-user-${testId}@example.invalid`;
+  const unregisteredEmail = `qa-unregistered-${testId}@example.invalid`;
   const password = 'AdminTest123!';
   const regularPassword = 'UserTest123!';
 
   try {
+    const unregisteredLogin = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: { correo: unregisteredEmail, password },
+    });
+    assert.equal(unregisteredLogin.status, 401);
+    assert.equal(unregisteredLogin.body.message, 'El usuario no está registrado en el sistema');
+
+    const unregisteredPasswordReset = await apiRequest('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { correo: unregisteredEmail },
+    });
+    assert.equal(unregisteredPasswordReset.status, 404);
+    assert.equal(unregisteredPasswordReset.body.message, 'Este correo no está registrado en el sistema');
+
     const existingAdminLogin = await apiRequest('/api/auth/login', {
       method: 'POST',
       body: { correo: config.admin.email, password: config.admin.password },

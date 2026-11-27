@@ -15,6 +15,7 @@ export interface ChangePasswordDto {
 export interface AdminUpdateUserDto {
   nombre?: string;
   apellido?: string;
+  correo?: string;
   rol?: 'USUARIO' | 'ADMINISTRADOR';
   activo?: boolean;
 }

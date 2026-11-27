@@ -1,0 +1,83 @@
+@startuml
+title Diagrama de Clases - Modelo Vectorial y RAG (Dominio Legal)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #475569
+    ArrowColor #334155
+}
+
+class Normativa {
+  - id_normativa : UUID
+  - titulo : String
+  - tipo : String
+  - numero : String
+  - fuente : String
+  - fecha_publicacion : Date
+  - estado_vigencia : String
+  - estado_procesamiento : String
+  - error_procesamiento : String
+  + registrarNorma() : Boolean
+  + cambiarVigencia() : void
+  + solicitarProcesamiento() : void
+}
+
+class HistorialEstado {
+  - id_historial : UUID
+  - estado_anterior : String
+  - estado_nuevo : String
+  - actualizado_por : Integer
+  - fecha_cambio : DateTime
+  + registrarAuditoria() : void
+}
+
+class DocumentoLegal {
+  - id_documento : UUID
+  - nombre : String
+  - url_fuente : String
+  - contenido_completo : String
+  - total_paginas : Integer
+  - version : String
+  - storage_bucket : String
+  - storage_path : String
+  - es_version_actual : Boolean
+  - estado_procesamiento : String
+  + extraerTextoPlano() : String
+  + actualizarVersion() : void
+}
+
+class Articulo {
+  - id_articulo : UUID
+  - numero_articulo : Integer
+  - titulo : String
+  - fecha_creacion : DateTime
+  + estructurarContexto() : String
+}
+
+class FragmentoLegal {
+  - id_fragmento : UUID
+  - numero_fragmento : Integer
+  - texto_fragmento : String
+  - pagina : Integer
+  - estado : String
+  + segmentarTexto(chunkSize, overlap) : List
+  + obtenerMetadatos() : Map
+}
+
+class Embedding {
+  - id_embedding : UUID
+  - vector_768 : Float[768]
+  - modelo_embedding : String
+  - fecha_generacion : DateTime
+  + generarVector(texto) : Float[]
+  + calcularSimilitudCoseno(queryVector) : Float
+}
+
+Normativa "1" --> "0..*" HistorialEstado : registra >
+Normativa "1" *-- "0..*" DocumentoLegal : compone >
+DocumentoLegal "1" *-- "0..*" Articulo : estructura en >
+Articulo "1" *-- "0..*" FragmentoLegal : segmenta en >
+FragmentoLegal "1" --> "1" Embedding : indexa en >
+
+@enduml

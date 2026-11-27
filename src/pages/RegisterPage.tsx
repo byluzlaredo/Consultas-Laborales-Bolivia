@@ -214,7 +214,7 @@ export function RegisterPage() {
                   />
                   {formErrors.password && <p className="mt-1 text-xs text-red-600">{formErrors.password}</p>}
                   <p className="mt-1.5 text-xs text-slate-500">
-                    Mínimo 8 caracteres, con una mayúscula, un número y un carácter especial (!@#$%^&amp;*).
+                    Mínimo 8 caracteres, con una mayúscula, un número y un carácter especial (!@#$%^&amp;*.,).
                   </p>
                 </div>
 

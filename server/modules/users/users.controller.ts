@@ -170,7 +170,8 @@ export const updateUserController = async (req: Request, res: Response): Promise
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error al actualizar usuario';
-    res.status(400).json({ success: false, message });
+    const status = message.includes('ya se encuentra registrado') ? 409 : 400;
+    res.status(status).json({ success: false, message });
   }
 };
 

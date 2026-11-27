@@ -5,7 +5,9 @@ import {
   buildLaborDocumentPreview,
   BOLIVIAN_CI_EXTENSIONS,
   formatBolivianIdentityCard,
+  getCalendarDaysBetween,
   getTodayDateInputValue,
+  getLaborDocumentTimingNotice,
   htmlDateToDisplay,
   initialLaborDocumentForm,
   LABOR_DOCUMENT_TYPES,
@@ -105,7 +107,7 @@ test('shows date order errors immediately for employment and requested date rang
   assert.ok(vacationErrors.fechaDesde);
   assert.ok(vacationErrors.fechaHasta);
   assert.ok(resignationBeforeLetter.fechaEfectiva);
-  assert.ok(permissionInPast.fechaDesde);
+  assert.equal(permissionInPast.fechaDesde, undefined);
 });
 
 test('requires a resignation employment start date no later than today', () => {
@@ -148,6 +150,77 @@ test('formats HTML dates and creates a fact-based draft', () => {
   assert.match(preview, /Jefa de Recursos Humanos/);
   assert.doesNotMatch(preview, /Borrador para revisión|Modelo orientativo/);
   assert.equal(sanitizeDocumentFilename('Carta de renuncia'), 'carta-de-renuncia');
+});
+
+test('calculates calendar-day intervals for contextual timing notices', () => {
+  assert.equal(getCalendarDaysBetween('2025-03-20', '2025-04-19'), 30);
+  assert.equal(getCalendarDaysBetween('2025-03-20', '2025-03-19'), -1);
+  assert.equal(getCalendarDaysBetween('2025-02-28', '2025-03-01'), 1);
+  assert.equal(getCalendarDaysBetween('2025-02-29', '2025-03-01'), null);
+  assert.equal(getCalendarDaysBetween('', '2025-03-01'), null);
+});
+
+test('shows timing notices only when dates make them relevant', () => {
+  const resignationNotice = getLaborDocumentTimingNotice({
+    ...validResignation,
+    fechaEfectiva: '2025-04-10',
+  });
+  assert.match(resignationNotice, /a 21 día\(s\)/);
+  assert.match(resignationNotice, /no determina un plazo legal/);
+  assert.equal(getLaborDocumentTimingNotice({ ...validResignation, fechaEfectiva: '2025-04-19' }), '');
+
+  const vacation = {
+    ...validResignation,
+    type: 'Solicitud de vacaciones' as const,
+    fechaDesde: '2025-03-27',
+  };
+  assert.match(getLaborDocumentTimingNotice(vacation), /comienza en 7 día\(s\)/);
+  assert.equal(getLaborDocumentTimingNotice({ ...vacation, fechaDesde: '2025-03-28' }), '');
+
+  const permission = {
+    ...validResignation,
+    type: 'Solicitud de permiso laboral' as const,
+    fechaDesde: '2025-03-19',
+  };
+  assert.match(getLaborDocumentTimingNotice(permission), /ya comenzó/);
+  assert.match(buildLaborDocumentPreview(permission), /se registre y revise la ausencia/);
+  assert.doesNotMatch(buildLaborDocumentPreview(permission), /Solicito autorización para ausentarme/);
+
+  assert.equal(getLaborDocumentTimingNotice({
+    ...validResignation,
+    type: 'Solicitud de pago de finiquito',
+    fechaEfectiva: '2025-03-19',
+  }), '');
+  assert.match(getLaborDocumentTimingNotice({
+    ...validResignation,
+    type: 'Solicitud de pago de finiquito',
+    fechaEfectiva: '2025-03-04',
+  }), /Han transcurrido 16 días calendario/);
+  assert.match(getLaborDocumentTimingNotice({
+    ...validResignation,
+    type: 'Solicitud de pago de finiquito',
+    motivoFiniquito: 'Despido injustificado',
+    fechaEfectiva: '2025-03-04',
+  }), /artículo 9 del D\.S\. 28699 establece un plazo de 15 días calendario/);
+  assert.doesNotMatch(getLaborDocumentTimingNotice({
+    ...validResignation,
+    type: 'Solicitud de pago de finiquito',
+    motivoFiniquito: 'Renuncia voluntaria',
+    fechaEfectiva: '2025-03-04',
+  }), /artículo 9 del D\.S\. 28699/);
+  assert.match(getLaborDocumentTimingNotice({
+    ...validResignation,
+    type: 'Reclamo por beneficios sociales',
+    fechaEfectiva: '2025-03-04',
+  }), /Han transcurrido 16 días calendario/);
+  assert.equal(getLaborDocumentTimingNotice({
+    ...validResignation,
+    type: 'Reclamo por salarios impagos',
+  }), '');
+  assert.equal(getLaborDocumentTimingNotice({
+    ...validResignation,
+    type: 'Solicitud de certificado de trabajo',
+  }), '');
 });
 
 test('does not use the worker name as a made-up recipient', () => {
@@ -293,13 +366,101 @@ test('supports the three saved drafting versions and custom reasons and requests
     assert.doesNotMatch(preview, /VERSIÓN \d|Modelo orientativo|Borrador para revisión|Solicitud sujeta a revisión/);
     assert.doesNotMatch(preview, /Teléfono:|Domicilio:/);
   }
-  assert.match(formal, /He tomado la decisión de renunciar por el motivo indicado: motivos familiares/);
+  assert.match(formal, /El motivo de esta decisión es: motivos familiares/);
   assert.doesNotMatch(formal, /Descripción de lo solicitado|Solicitud específica/);
-  const paragraph = formal.match(/He tomado la decisión de renunciar ([\s\S]*?)\n\nAtentamente,/);
-  assert.ok(paragraph);
-  assert.equal((paragraph[1].match(/\./g) ?? []).length, 5);
+  const letterBody = formal.split('De mi consideración:\n\n')[1].split('\n\nAtentamente,')[0];
+  assert.equal(letterBody.split('\n\n').length, 4);
+  assert.match(cordial, /motivos familiares/);
+  assert.match(direct, /motivos familiares/);
 
   const studiesReason = buildLaborDocumentPreview({ ...validResignation, motivo: 'Estudios o formación' });
-  assert.match(studiesReason, /renunciar para continuar mis estudios y formación/);
+  assert.match(studiesReason, /He decidido dar prioridad a mis estudios o formación/);
+  const newOpportunity = buildLaborDocumentPreview({ ...validResignation, motivo: 'Nueva oportunidad laboral' });
+  assert.match(newOpportunity, /asumir una nueva oportunidad laboral y continuar mi desarrollo profesional/);
   assert.ok(validateLaborDocumentForm({ ...form, motivoPersonalizado: '' }).motivoPersonalizado);
+});
+
+test('rewrites the complete document-specific body for all three tones', () => {
+  for (const type of LABOR_DOCUMENT_TYPES) {
+    const form: LaborDocumentForm = {
+      ...validResignation,
+      type,
+      destinatario: 'Empleador',
+      fechaDesde: '2025-05-01',
+      fechaHasta: '2025-05-05',
+      motivo: 'Motivo personalizado y verificable',
+      motivoPersonalizado: 'Motivo personalizado y verificable',
+      hechos: 'Antecedente declarado por la persona trabajadora',
+      montoReclamado: '1200',
+      periodoReclamado: 'marzo de 2025',
+      motivoFiniquito: 'Renuncia voluntaria',
+      salarioMes1: '5000',
+      salarioMes2: '5000',
+      salarioMes3: '5000',
+      diasVacaciones: '2',
+    };
+    const previews = (['cordial', 'formal', 'directa'] as const).map((version) =>
+      buildLaborDocumentPreview(form, '', version)
+    );
+    const bodies = previews.map((preview) => preview.slice(preview.indexOf('\n\n')));
+
+    assert.equal(new Set(bodies).size, 3, `${type} should have three distinct complete bodies`);
+    for (const preview of previews) {
+      assert.ok(preview.split('\n\n').length >= 7, `${type} should be formatted in multiple paragraphs`);
+      if (type !== 'Constancia de trabajo') {
+        assert.match(preview, /Motivo personalizado y verificable/);
+      }
+    }
+  }
+});
+
+test('uses the supplied recommendations to include relevant facts without inventing claims', () => {
+  const vacation = buildLaborDocumentPreview({
+    ...validResignation,
+    type: 'Solicitud de vacaciones',
+    fechaDesde: '2025-05-01',
+    fechaHasta: '2025-05-10',
+    motivo: 'Uso de días de vacación pendientes',
+    coordinacion: 'Mi compañero cubrirá las consultas urgentes',
+  });
+  assert.match(vacation, /Mi compañero cubrirá las consultas urgentes/);
+  assert.match(vacation, /se me comunique la decisión/);
+  assert.doesNotMatch(vacation, /Coordinación de pendientes:/);
+
+  const salaryClaim = buildLaborDocumentPreview({
+    ...validResignation,
+    type: 'Reclamo por salarios impagos',
+    fechaIngreso: '2020-01-15',
+    fechaEfectiva: '',
+    periodoReclamado: 'agosto de 2025',
+    montoReclamado: '4500',
+    hechos: 'No recibí el abono correspondiente',
+    respaldo: 'Boleta del mes y extracto bancario',
+  });
+  assert.match(salaryClaim, /Mi relación laboral inició el 15\/01\/2020/);
+  assert.match(salaryClaim, /agosto de 2025/);
+  assert.match(salaryClaim, /Bs 4500/);
+  assert.match(salaryClaim, /Boleta del mes y extracto bancario/);
+  assert.match(salaryClaim, /si se confirma un saldo, la fecha prevista de regularización/);
+  assert.doesNotMatch(salaryClaim, /CONMINO|plazo definitivo de 24 horas/);
+
+  const certificate = buildLaborDocumentPreview({
+    ...validResignation,
+    type: 'Solicitud de certificado de trabajo',
+    fechaIngreso: '2023-01-01',
+    fechaEfectiva: '2026-06-30',
+  });
+  assert.match(certificate, /cargo de Asistente/);
+  assert.match(certificate, /fecha de ingreso indicada \(01\/01\/2023\)/);
+  assert.match(certificate, /fecha de conclusión indicada \(30\/06\/2026\)/);
+  assert.match(certificate, /coincidan con los registros de la empresa/);
+
+  const employmentCertificate = buildLaborDocumentPreview({
+    ...validResignation,
+    type: 'Constancia de trabajo',
+    funciones: 'presta servicios de manera regular en el área administrativa',
+  });
+  assert.match(employmentCertificate, /MODELO PARA REVISIÓN Y EMISIÓN POR EL EMPLEADOR/);
+  assert.match(employmentCertificate, /presta servicios de manera regular en el área administrativa/);
+  assert.match(employmentCertificate, /debe cotejarse antes de emitir o firmar/);
 });
