@@ -346,6 +346,7 @@ export const rerankFragments = (fragments: RetrievedFragment[], query: string, l
   const articleCounts = new Map<string, number>();
   for (const fragment of scored) {
     if ((fragment.rerankScore ?? 0) < relevanceThreshold) break;
+    if (fragment.semanticRelevance < 0.30 && (fragment.queryTokenMatches || 0) === 0) continue;
     if (
       (fragment.semanticRelevance < MIN_SEMANTIC_ONLY_SCORE)
       && fragment.queryTokenMatches < Math.min(MIN_QUERY_TOKEN_MATCHES, queryTokens.size)
@@ -659,6 +660,12 @@ INSTRUCCIONES CLARAS:
   if (evaluationTrace) evaluationTrace.context = context;
   const prompt = `REGLAS DEL RAG Y FUNDAMENTOS LABORALES BOLIVIANOS OBLIGATORIOS:
 - Analiza la consulta y responde como asistente legal laboral experto de Bolivia.
+- Usa lenguaje cotidiano y explica cada término técnico o sigla la primera vez: LGT (Ley General del Trabajo), DS (Decreto Supremo), CPE (Constitución Política del Estado), RDT (Relación Directa y Regular).
+- Evita palabras poco claras como "devengados"; usa "pendientes o acumulados" salvo que la consulta las requiera.
+- Si la consulta es ambigua, pide únicamente los datos indispensables y explica por qué se necesitan.
+- Solo menciona finiquito, liquidación o indemnización si la consulta o el historial muestra terminación laboral. No los introduzcas en consultas generales.
+- Devuelve máximo las fuentes realmente pertinentes y no repitas normas o artículos; elimina referencias que no respondan la intención de la consulta.
+- Corrige espacios internos de artículos y cita exactamente el texto del contexto recuperado. No inventes referencias, números ni artículos.
 - Usa rigurosamente las FUENTES del contexto normativo para respaldar normas, artículos, porcentajes y cálculos.
 - NUNCA inventes artículos, porcentajes, plazos ni topes inexistentes en la legislación boliviana.
 - VACACIONES (Art. 44 de la Ley General del Trabajo - LGT, D.S. N.º 3161, D.S. N.º 12058 y Art. 33 del D.R. 224):

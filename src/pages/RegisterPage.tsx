@@ -59,9 +59,14 @@ export function RegisterPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    const normalizedValue = name === 'nombre' || name === 'apellido'
+      ? value.replace(/[0-9]/g, '').replace(/[ \t]{2,}/g, ' ').trimStart()
+      : name === 'correo'
+        ? value.replace(/\s/g, '').toLowerCase()
+        : value;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: normalizedValue,
     }));
     // Limpiar error al editar
     if (formErrors[name]) {

@@ -3,6 +3,7 @@ import { AlertCircle, Download, RotateCcw, Save } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { createLaborDocx, createLaborPdf } from '../../utils/laborDocumentExports';
 import { sanitizeDocumentFilename } from '../../utils/laborDocuments';
+import { normalizeTextField } from '../../utils/textNormalization';
 import {
   BenefitsForm,
   BenefitsFormErrors,
@@ -249,7 +250,10 @@ export default function BenefitsCalculatorPage(): JSX.Element {
   const currentForm = normalizeBenefitsForm(form);
 
   const update = <K extends keyof BenefitsForm>(key: K, value: BenefitsForm[K]): void => {
-    const next = { ...normalizeBenefitsForm(form), [key]: value };
+    const nextValue = typeof value === 'string' && !['ingreso', 'salida', 'motivo', 'salario1', 'salario2', 'salario3', 'diasVacaciones', 'diasSueldoPendientePago', 'primaLegal', 'deducciones', 'edad'].includes(key)
+      ? normalizeTextField(value)
+      : value;
+    const next = { ...normalizeBenefitsForm(form), [key]: nextValue };
     setForm(next);
     if (key === 'ingreso' || key === 'salida') {
       setErrors((currentErrors) => ({

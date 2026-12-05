@@ -34,6 +34,7 @@ interface UsuarioDb {
   correo: string;
   password_hash: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  roles?: ('USUARIO' | 'ADMINISTRADOR')[];
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
@@ -58,6 +59,9 @@ export class AuthService {
   static async ensureDemoAdmin(): Promise<void> {
     await execDb('ALTER TABLE usuario ADD COLUMN IF NOT EXISTS departamento VARCHAR(50)');
     await execDb('ALTER TABLE usuario ADD COLUMN IF NOT EXISTS debe_cambiar_password BOOLEAN NOT NULL DEFAULT FALSE');
+    await execDb("ALTER TABLE usuario ADD COLUMN IF NOT EXISTS roles TEXT[]");
+    await execDb("UPDATE usuario SET roles = CASE WHEN UPPER(COALESCE(rol, 'USUARIO')) = 'ADMINISTRADOR' THEN ARRAY['ADMINISTRADOR']::TEXT[] ELSE ARRAY['USUARIO']::TEXT[] END WHERE roles IS NULL OR CARDINALITY(roles) = 0");
+    await execDb("ALTER TABLE usuario ALTER COLUMN roles SET DEFAULT ARRAY['USUARIO']::TEXT[]");
     await execDb(`UPDATE usuario SET rol = CASE
       WHEN UPPER(TRIM(rol)) IN ('ADMINISTRADOR', 'ADMIN') THEN 'ADMINISTRADOR'
       ELSE 'USUARIO'
@@ -127,8 +131,8 @@ export class AuthService {
   static async register(data: RegisterDto): Promise<{ user: UserResponse; token: string }> {
     const normalizedData: RegisterDto = {
       ...data,
-      nombre: data.nombre?.trim() || '',
-      apellido: data.apellido?.trim() || '',
+      nombre: (data.nombre?.trim() || '').replace(/[ \t]{2,}/g, ' '),
+      apellido: (data.apellido?.trim() || '').replace(/[ \t]{2,}/g, ' '),
       correo: data.correo?.trim().toLowerCase() || '',
     };
     const validation = this.validateRegisterInput(normalizedData);
@@ -157,6 +161,11 @@ export class AuthService {
     if (!result) throw new Error('No se pudo crear el usuario');
 
     const userResponse = this.toUserResponse(result);
+    try {
+      await emailService.sendWelcomeEmail(normalizedData.correo, normalizedData.nombre);
+    } catch (emailError) {
+      console.error('No se pudo enviar el correo de confirmación de registro.', emailError);
+    }
     const token = this.generateToken(result);
 
     return { user: userResponse, token };
@@ -195,8 +204,14 @@ export class AuthService {
       [user.id_usuario]
     );
 
-    const userResponse = this.toUserResponse(user);
-    const token = this.generateToken(user);
+    const roles = this.getUserRoles(user);
+    const requestedRole = data.rol;
+    if (requestedRole && !roles.includes(requestedRole)) {
+      throw new Error('El rol seleccionado no está asignado a esta cuenta');
+    }
+    const activeRole = requestedRole || roles[0];
+    const userResponse = this.toUserResponse({ ...user, rol: activeRole });
+    const token = this.generateToken({ ...user, rol: activeRole });
 
     return { user: userResponse, token };
   }
@@ -222,6 +237,9 @@ export class AuthService {
     const isValid = await bcrypt.compare(data.passwordActual, user.password_hash);
     if (!isValid) {
       throw new Error('La contraseña actual es incorrecta');
+    }
+    if (await bcrypt.compare(data.passwordNueva, user.password_hash)) {
+      throw new Error('La nueva contraseña debe ser diferente a la contraseña actual');
     }
 
     // Hash de nueva contraseña
@@ -305,6 +323,15 @@ export class AuthService {
     }
     if (tokenRecord.expired) {
       throw new Error('El enlace de recuperación ha expirado');
+    }
+
+    const currentUser = await queryDbSingle<Pick<UsuarioDb, 'id_usuario' | 'password_hash'>>(
+      'SELECT id_usuario, password_hash FROM usuario WHERE id_usuario = $1',
+      [tokenRecord.id_usuario]
+    );
+    if (!currentUser) throw new Error('Usuario no encontrado');
+    if (await bcrypt.compare(data.passwordNueva, currentUser.password_hash)) {
+      throw new Error('La nueva contraseña debe ser diferente a la contraseña actual');
     }
 
     const newPasswordHash = await bcrypt.hash(data.passwordNueva, 10);
@@ -417,6 +444,7 @@ export class AuthService {
    * Convertir usuario BD a respuesta sin contraseña
    */
   static toUserResponse(user: UsuarioDb): UserResponse {
+    const roles = this.getUserRoles(user);
     return {
       id_usuario: user.id_usuario,
       nombre: user.nombre,
@@ -424,10 +452,21 @@ export class AuthService {
       departamento: user.departamento,
       correo: user.correo,
       rol: user.rol,
+      roles,
       activo: user.activo,
       fecha_registro: user.fecha_registro,
       ultimo_acceso: user.ultimo_acceso,
       debe_cambiar_password: Boolean(user.debe_cambiar_password),
     };
+  }
+
+  static getUserRoles(user: UsuarioDb): ('USUARIO' | 'ADMINISTRADOR')[] {
+    const storedRoles = Array.isArray(user.roles) ? user.roles : [];
+    const roles = storedRoles.filter((role): role is 'USUARIO' | 'ADMINISTRADOR' =>
+      role === 'USUARIO' || role === 'ADMINISTRADOR'
+    );
+    if (!roles.includes(user.rol)) roles.push(user.rol);
+    if (roles.length === 0) roles.push('USUARIO');
+    return Array.from(new Set(roles));
   }
 }

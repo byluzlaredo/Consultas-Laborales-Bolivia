@@ -8,6 +8,7 @@ export default function LoginPage(): JSX.Element {
   const { login, isLoading } = useAuth();
   const [form, setForm] = useState<CredencialesLogin>({ correo: '', password: '' });
   const [error, setError] = useState<string>('');
+  const [roleAccount, setRoleAccount] = useState<import('../types/auth').Usuario | null>(null);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = event.target;
@@ -23,15 +24,33 @@ export default function LoginPage(): JSX.Element {
     }
 
     void login({ ...form, correo: form.correo.trim().toLowerCase() })
-      .then((account) => navigate(
-        account.debe_cambiar_password
+      .then((account) => {
+        const roles = account.roles?.length ? account.roles : [account.rol];
+        if (roles.length > 1 && !form.rol) {
+          setRoleAccount(account);
+          return;
+        }
+        navigate(account.debe_cambiar_password
           ? '/change-password-required'
-          : account.rol === 'ADMINISTRADOR' ? '/admin/normativa' : '/chat'
-      ))
+          : account.rol === 'ADMINISTRADOR' ? '/admin/normativa' : '/chat');
+      })
       .catch((loginError: unknown) => setError(loginError instanceof Error ? loginError.message : 'Correo electrónico o contraseña incorrectos'));
   };
 
+  const enterAsRole = (role: 'USUARIO' | 'ADMINISTRADOR'): void => {
+    setRoleAccount(null);
+    void login({ correo: form.correo.trim().toLowerCase(), password: form.password, rol: role })
+      .then((account) => navigate(
+        account.debe_cambiar_password
+          ? '/change-password-required'
+          : role === 'ADMINISTRADOR' ? '/admin/normativa' : '/chat',
+        { replace: true }
+      ))
+      .catch((loginError: unknown) => setError(loginError instanceof Error ? loginError.message : 'No se pudo ingresar con el rol seleccionado'));
+  };
+
   return (
+    <>
     <div className="min-h-screen bg-[#F8F9FA] px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-soft">
         <div className="grid lg:grid-cols-2">
@@ -124,5 +143,22 @@ export default function LoginPage(): JSX.Element {
         </div>
       </div>
     </div>
+    {roleAccount && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4" role="dialog" aria-modal="true" aria-labelledby="role-title">
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <h2 id="role-title" className="text-xl font-bold text-[#1F4E34]">¿Con qué perfil deseas ingresar?</h2>
+        <p className="mt-2 text-sm text-slate-600">Esta cuenta tiene acceso como administrador y como usuario.</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <button type="button" onClick={() => enterAsRole('USUARIO')} className="rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-800 hover:border-[#1F4E34] hover:bg-green-50">
+            Usuario
+          </button>
+          <button type="button" onClick={() => enterAsRole('ADMINISTRADOR')} className="rounded-xl bg-[#1F4E34] px-4 py-3 text-sm font-semibold text-white hover:bg-[#163c2b]">
+            Administrador
+          </button>
+        </div>
+      </div>
+    </div>
+    )}
+    </>
   );
 }

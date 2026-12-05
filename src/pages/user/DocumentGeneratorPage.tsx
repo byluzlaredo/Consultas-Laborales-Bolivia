@@ -34,6 +34,7 @@ import {
   formatBoliviaLocationForHeading,
 } from '../../utils/boliviaLocation';
 import { DEPARTAMENTOS_BOLIVIA, type DepartamentoBolivia } from '../../types/auth';
+import { normalizeMultilineTextForSave, normalizeTextField, normalizeTextForSave } from '../../utils/textNormalization';
 
 type ExportFormat = 'PDF' | 'DOCX';
 
@@ -190,7 +191,10 @@ export default function DocumentGeneratorPage(): JSX.Element {
   const [locationMessage, setLocationMessage] = useState('');
 
   const update = <K extends keyof LaborDocumentForm>(key: K, value: LaborDocumentForm[K]): void => {
-    const next: LaborDocumentForm = { ...form, [key]: value };
+    const normalizedValue = typeof value === 'string' && !documentDateFields.has(key)
+      ? normalizeTextField(value)
+      : value;
+    const next: LaborDocumentForm = { ...form, [key]: normalizedValue };
     setForm(next);
     if (documentDateFields.has(key)) {
       const dateErrors = validateLaborDocumentDates(next);
@@ -223,7 +227,7 @@ export default function DocumentGeneratorPage(): JSX.Element {
   };
 
   const selectType = (type: LaborDocumentType): void => {
-    setForm((current) => ({ ...current, type }));
+    setForm({ ...initialLaborDocumentForm, type });
     setDocumentPickerOpen(false);
     setFieldErrors({});
     setError('');
@@ -234,6 +238,19 @@ export default function DocumentGeneratorPage(): JSX.Element {
     setPreviewDraft('');
     setIsEditingPreview(false);
     setDocumentVersion('formal');
+  };
+
+  const discardForm = (): void => {
+    setForm({ ...initialLaborDocumentForm, type: form.type });
+    setFieldErrors({});
+    setError('');
+    setMessage('');
+    setSavedPreview('');
+    setBenefitsReport('');
+    setManualPreview(null);
+    setPreviewDraft('');
+    setIsEditingPreview(false);
+    setLocationDraft({ department: '' });
   };
 
   const detectLocation = async (): Promise<void> => {
@@ -301,7 +318,8 @@ export default function DocumentGeneratorPage(): JSX.Element {
             value={form[field]}
             aria-invalid={Boolean(fieldErrors[field])}
             aria-describedby={fieldErrors[field] ? `${id}-error` : undefined}
-            onChange={(event) => update(field, event.target.value)}
+            onChange={(event) => update(field, event.target.value.replace(/[ \t]{2,}/g, ' ').trimStart())}
+            maxLength={options.multiline ? 2000 : 255}
           />
         ) : (
           <input
@@ -312,7 +330,8 @@ export default function DocumentGeneratorPage(): JSX.Element {
             value={form[field]}
             aria-invalid={Boolean(fieldErrors[field])}
             aria-describedby={fieldErrors[field] ? `${id}-error` : undefined}
-            onChange={(event) => update(field, event.target.value)}
+            onChange={(event) => update(field, event.target.value.replace(/[ \t]{2,}/g, ' ').trimStart())}
+            maxLength={255}
           />
         )}
         {fieldErrors[field] && <span id={`${id}-error`}><FieldError message={fieldErrors[field]} /></span>}
@@ -499,7 +518,7 @@ export default function DocumentGeneratorPage(): JSX.Element {
       case 'Solicitud de certificado de trabajo':
         return <>{renderTextField('destinatario')}{renderTextField('fechaIngreso', { type: 'date', required: false })}{renderTextField('fechaEfectiva', { type: 'date', required: false })}{renderContactDetails()}{renderMotiveField()}</>;
       case 'Reclamo por salarios impagos':
-        return <>{renderTextField('destinatario')}{renderTextField('fechaIngreso', { type: 'date', required: false })}{renderTextField('fechaEfectiva', { type: 'date', required: false })}{renderTextField('periodoReclamado')}{renderTextField('montoReclamado', { type: 'number' })}{renderTextField('hechos', { multiline: true, rows: 4 })}{renderTextField('respaldo', { multiline: true, required: false })}{renderContactDetails()}{renderMotiveField()}</>;
+        return <>{renderTextField('destinatario')}{renderTextField('fechaIngreso', { type: 'date', required: false })}{renderTextField('fechaEfectiva', { type: 'date', required: false })}{renderTextField('periodoReclamado', { type: 'month' })}{renderTextField('montoReclamado', { type: 'number' })}{renderTextField('hechos', { multiline: true, rows: 4 })}{renderTextField('respaldo', { multiline: true, required: false })}{renderContactDetails()}{renderMotiveField()}</>;
       case 'Reclamo por beneficios sociales':
         return <>{renderTextField('destinatario')}{renderTextField('fechaIngreso', { type: 'date' })}{renderTextField('fechaEfectiva', { type: 'date' })}{renderTextField('hechos', { multiline: true, rows: 4 })}{renderTextField('respaldo', { multiline: true, required: false })}{renderContactDetails()}{renderMotiveField()}</>;
       case 'Constancia de trabajo':
@@ -674,6 +693,13 @@ export default function DocumentGeneratorPage(): JSX.Element {
             <h2 className="mt-2 text-2xl font-bold text-[#1F4E34]">{form.type}</h2>
             <p className="mt-2 text-sm text-slate-600">Los campos con * son obligatorios.</p>
             <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">Modelo orientativo para Bolivia; no es un formato oficial ni sustituye la revisión de los datos y requisitos aplicables.</p>
+            <button
+              type="button"
+              onClick={discardForm}
+              className="mt-4 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-[#8B0000] hover:bg-red-50 hover:text-[#8B0000]"
+            >
+              Descartar
+            </button>
             {renderRedactionVersions()}
 
             <section className="mt-7 grid gap-5 sm:grid-cols-2">

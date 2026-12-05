@@ -26,6 +26,7 @@ export interface RegisterDto {
 export interface LoginDto {
   correo: string;
   password: string;
+  rol?: 'USUARIO' | 'ADMINISTRADOR';
 }
 
 // DTO para cambio de contraseña
@@ -73,6 +74,7 @@ export interface UserResponse {
   departamento: DepartamentoBolivia | null;
   correo: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  roles: ('USUARIO' | 'ADMINISTRADOR')[];
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;

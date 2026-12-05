@@ -1,11 +1,12 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, Copy, Download, ExternalLink, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, MessageCircle, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { useAuth } from '../../context/AuthContext';
+import { normalizeMultilineTextForSave, normalizeTextField } from '../../utils/textNormalization';
 
 interface Citation {
   normativa: string;
@@ -308,10 +309,9 @@ export default function ChatPage(): JSX.Element {
     if (submitLock.current || isLoading) return;
     submitLock.current = true;
     setError('');
-    const trimmedQuestion = question
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const trimmedQuestion = normalizeMultilineTextForSave(
+      question.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
+    );
     if (!trimmedQuestion) {
       setError('Ingrese una consulta válida para procesar');
       submitLock.current = false;
@@ -426,7 +426,18 @@ export default function ChatPage(): JSX.Element {
               className={`mx-auto w-full max-w-3xl ${message.role === 'user' ? 'flex justify-end' : ''}`}
             >
               {message.role === 'user' ? (
-                <p className="w-fit max-w-full whitespace-pre-wrap rounded-2xl bg-[#1F4E34] px-4 py-3 text-sm leading-6 text-white sm:px-5">{message.content}</p>
+                <div className="flex max-w-full items-end gap-2">
+                  <p className="w-fit max-w-full whitespace-pre-wrap rounded-2xl bg-[#1F4E34] px-4 py-3 text-sm leading-6 text-white sm:px-5">{message.content}</p>
+                  <button
+                    type="button"
+                    onClick={() => { setQuestion(message.content); setError(''); }}
+                    className="mb-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100"
+                    aria-label="Editar y volver a enviar este mensaje"
+                    title="Editar y volver a enviar"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                </div>
               ) : (
                 <div className="text-sm leading-relaxed text-slate-800">
                   <ReactMarkdown
@@ -516,7 +527,22 @@ export default function ChatPage(): JSX.Element {
         <form onSubmit={submit} className="shrink-0 border-t border-slate-200 bg-white px-4 py-2 sm:px-8 sm:py-3">
           <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:rounded-3xl sm:p-2">
             <label htmlFor="question" className="sr-only">Tu consulta de seguimiento</label>
-            <textarea id="question" maxLength={500} rows={1} value={question} disabled={isLoading} onChange={(e) => setQuestion(e.target.value)} className="h-8 w-full resize-none border-0 bg-transparent p-1 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0 disabled:cursor-not-allowed disabled:opacity-70" placeholder="Escribe tu consulta laboral..." />
+            <textarea
+              id="question"
+              maxLength={500}
+              rows={1}
+              value={question}
+              disabled={isLoading}
+              onChange={(event) => setQuestion(normalizeTextField(event.target.value))}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              className="h-8 w-full resize-none border-0 bg-transparent p-1 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0 disabled:cursor-not-allowed disabled:opacity-70"
+              placeholder="Escribe tu consulta laboral..."
+            />
             <div className="mt-1 flex items-center justify-between gap-4 border-t border-slate-100 pt-1 text-xs text-slate-500"><span>{question.length}/500</span><button type="submit" disabled={isLoading} className="btn-primary rounded-full px-5 py-1.5 disabled:opacity-50">{isLoading ? 'Procesando...' : 'Enviar consulta'}</button></div>
           </div>
           {error && <div className="mx-auto mt-3 max-w-3xl rounded-xl border border-[#8B0000]/20 bg-[#8B0000]/5 px-4 py-3 text-sm text-[#8B0000]">{error}</div>}

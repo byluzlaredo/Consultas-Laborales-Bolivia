@@ -18,6 +18,7 @@ interface UsuarioDb {
   correo: string;
   password_hash: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  roles?: ('USUARIO' | 'ADMINISTRADOR')[];
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
@@ -31,6 +32,7 @@ export interface UserResponse {
   departamento: import('../auth/auth.dto.js').DepartamentoBolivia | null;
   correo: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  roles: ('USUARIO' | 'ADMINISTRADOR')[];
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
@@ -84,6 +86,13 @@ export class UsersService {
       return { valid: false, error: 'El rol seleccionado no es válido.' };
     }
 
+    if (data.roles !== undefined) {
+      if (!Array.isArray(data.roles) || data.roles.length === 0 ||
+        data.roles.some((role) => role !== 'USUARIO' && role !== 'ADMINISTRADOR')) {
+        return { valid: false, error: 'Debes asignar al menos un rol válido.' };
+      }
+    }
+
     if (data.activo !== undefined && typeof data.activo !== 'boolean') {
       return { valid: false, error: 'El estado de la cuenta no es válido.' };
     }
@@ -98,8 +107,8 @@ export class UsersService {
     const validation = this.validateAdminUserInput(data);
     if (!validation.valid) throw new Error(validation.error);
 
-    const nombre = data.nombre.trim();
-    const apellido = data.apellido.trim();
+    const nombre = data.nombre.trim().replace(/[ \t]{2,}/g, ' ');
+    const apellido = data.apellido.trim().replace(/[ \t]{2,}/g, ' ');
     const correo = data.correo.trim().toLowerCase();
     const temporaryPassword = this.generateTemporaryPassword();
     const passwordHash = await bcrypt.hash(temporaryPassword, 10);
@@ -171,12 +180,12 @@ export class UsersService {
 
     if (data.nombre !== undefined) {
       updates.push(`nombre = $${paramIndex++}`);
-      values.push(data.nombre);
+      values.push(data.nombre.trim().replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+|[ \t]+$/g, ''));
     }
 
     if (data.apellido !== undefined) {
       updates.push(`apellido = $${paramIndex++}`);
-      values.push(data.apellido);
+      values.push(data.apellido.trim().replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+|[ \t]+$/g, ''));
     }
 
     if (updates.length === 0) {
@@ -218,6 +227,9 @@ export class UsersService {
     const isValid = await bcrypt.compare(data.passwordActual, user.password_hash);
     if (!isValid) {
       throw new Error('La contraseña actual es incorrecta');
+    }
+    if (await bcrypt.compare(data.passwordNueva, user.password_hash)) {
+      throw new Error('La nueva contraseña debe ser diferente a la contraseña actual');
     }
 
     const newPasswordHash = await bcrypt.hash(data.passwordNueva, 10);
@@ -266,12 +278,12 @@ export class UsersService {
 
     if (data.nombre !== undefined) {
       updates.push(`nombre = $${paramIndex++}`);
-      values.push(data.nombre.trim());
+      values.push(data.nombre.trim().replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+|[ \t]+$/g, ''));
     }
 
     if (data.apellido !== undefined) {
       updates.push(`apellido = $${paramIndex++}`);
-      values.push(data.apellido.trim());
+      values.push(data.apellido.trim().replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+|[ \t]+$/g, ''));
     }
 
     if (data.correo !== undefined) {
@@ -289,6 +301,16 @@ export class UsersService {
     if (data.rol !== undefined) {
       updates.push(`rol = $${paramIndex++}`);
       values.push(data.rol);
+      updates.push(`roles = $${paramIndex++}`);
+      values.push([data.rol]);
+    }
+
+    if (data.roles !== undefined) {
+      const roles = Array.from(new Set(data.roles));
+      updates.push(`roles = $${paramIndex++}`);
+      values.push(roles);
+      updates.push(`rol = $${paramIndex++}`);
+      values.push(roles[0]);
     }
 
     if (data.activo !== undefined) {
@@ -327,6 +349,9 @@ export class UsersService {
    * Convertir usuario BD a respuesta
    */
   static toUserResponse(user: UsuarioDb): UserResponse {
+    const roles = Array.isArray(user.roles) && user.roles.length > 0
+      ? Array.from(new Set(user.roles))
+      : [user.rol];
     return {
       id_usuario: user.id_usuario,
       nombre: user.nombre,
@@ -334,6 +359,7 @@ export class UsersService {
       departamento: user.departamento,
       correo: user.correo,
       rol: user.rol,
+      roles,
       activo: user.activo,
       fecha_registro: user.fecha_registro,
       ultimo_acceso: user.ultimo_acceso,

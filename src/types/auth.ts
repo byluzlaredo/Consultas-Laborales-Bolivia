@@ -9,6 +9,7 @@ export interface Usuario {
   departamento: DepartamentoBolivia | null;
   correo: string;
   rol: UserRole;
+  roles: UserRole[];
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
@@ -29,6 +30,7 @@ export interface Sesion {
 export interface CredencialesLogin {
   correo: string;
   password: string;
+  rol?: UserRole;
 }
 
 export interface RegistroUsuarioInput {

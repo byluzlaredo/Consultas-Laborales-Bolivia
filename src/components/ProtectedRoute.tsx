@@ -68,13 +68,18 @@ export function AdminRoute({ children }: ProtectedRouteProps) {
 
   if (user?.rol !== 'ADMINISTRADOR') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Acceso Denegado</h1>
-          <p className="text-gray-600 mb-6">No tienes permiso para acceder a esta página</p>
-          <a href="/chat" className="text-blue-600 hover:underline">
-            Volver al inicio
-          </a>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 px-4" role="alertdialog" aria-modal="true" aria-labelledby="access-denied-title">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
+          <h1 id="access-denied-title" className="text-2xl font-bold text-[#8B0000]">Acceso denegado</h1>
+          <p className="mt-3 text-sm text-slate-600">No tienes permiso para abrir esta sección con el perfil seleccionado.</p>
+          <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
+            <button type="button" onClick={() => window.history.back()} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">
+              Permanecer aquí
+            </button>
+            <a href="/chat" className="rounded-xl bg-[#1F4E34] px-4 py-2.5 text-sm font-semibold text-white">
+              Ir al chat
+            </a>
+          </div>
         </div>
       </div>
     );

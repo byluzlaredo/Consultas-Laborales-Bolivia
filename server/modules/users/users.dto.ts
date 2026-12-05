@@ -17,6 +17,7 @@ export interface AdminUpdateUserDto {
   apellido?: string;
   correo?: string;
   rol?: 'USUARIO' | 'ADMINISTRADOR';
+  roles?: ('USUARIO' | 'ADMINISTRADOR')[];
   activo?: boolean;
 }
 

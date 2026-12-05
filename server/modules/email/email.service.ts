@@ -128,7 +128,7 @@ class EmailService {
           </div>
           
           <div style="background-color: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666;">
-            <p style="margin: 0;">© 2025 Consulta Laboral Bolivia. Todos los derechos reservados.</p>
+            <p style="margin: 0;">© 2026 Consulta Laboral Bolivia. Todos los derechos reservados.</p>
             <p style="margin: 5px 0 0 0;">Si tienes problemas, contacta a nuestro equipo de soporte.</p>
           </div>
         </div>
@@ -147,7 +147,7 @@ class EmailService {
         
         Si tienes problemas, contacta a nuestro equipo de soporte.
         
-        © 2025 Consulta Laboral Bolivia
+        © 2026 Consulta Laboral Bolivia
       `,
     };
 
@@ -209,7 +209,7 @@ class EmailService {
           </div>
           
           <div style="background-color: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666;">
-            <p style="margin: 0;">© 2025 Consulta Laboral Bolivia. Todos los derechos reservados.</p>
+            <p style="margin: 0;">© 2026 Consulta Laboral Bolivia. Todos los derechos reservados.</p>
           </div>
         </div>
       `,
@@ -240,7 +240,7 @@ class EmailService {
           </div>
           
           <div style="background-color: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666;">
-            <p style="margin: 0;">© 2025 Consulta Laboral Bolivia. Todos los derechos reservados.</p>
+            <p style="margin: 0;">© 2026 Consulta Laboral Bolivia. Todos los derechos reservados.</p>
           </div>
         </div>
       `,

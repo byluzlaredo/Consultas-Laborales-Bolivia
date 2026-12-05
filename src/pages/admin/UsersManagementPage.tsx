@@ -6,6 +6,7 @@ interface User {
   apellido: string;
   correo: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  roles?: ('USUARIO' | 'ADMINISTRADOR')[];
   activo: boolean;
   fecha_registro: string;
   ultimo_acceso: string | null;
@@ -19,7 +20,9 @@ interface AdminFormData {
 }
 
 type UserCategory = 'ADMINISTRADOR' | 'USUARIO';
-type UserEditFormData = Pick<User, 'nombre' | 'apellido' | 'correo' | 'rol' | 'activo'>;
+type UserEditFormData = Pick<User, 'nombre' | 'apellido' | 'correo' | 'rol' | 'activo'> & {
+  roles: ('USUARIO' | 'ADMINISTRADOR')[];
+};
 
 const emptyAdminForm: AdminFormData = {
   nombre: '',
@@ -43,6 +46,7 @@ export default function UsersManagementPage(): JSX.Element {
     apellido: '',
     correo: '',
     rol: 'USUARIO',
+    roles: ['USUARIO'],
     activo: true,
   });
 
@@ -76,7 +80,7 @@ export default function UsersManagementPage(): JSX.Element {
   const filteredUsers = useMemo(() => {
     const normalizedSearch = searchTerm.toLowerCase();
     return users.filter((user) =>
-      user.rol === category &&
+      (user.roles?.includes(category) || user.rol === category) &&
       [user.nombre, user.apellido, user.correo]
         .some((value) => value.toLowerCase().includes(normalizedSearch))
     );
@@ -192,6 +196,7 @@ export default function UsersManagementPage(): JSX.Element {
       apellido: user.apellido,
       correo: user.correo,
       rol: user.rol,
+      roles: user.roles?.length ? user.roles : [user.rol],
       activo: user.activo,
     });
     setError('');
@@ -365,7 +370,9 @@ export default function UsersManagementPage(): JSX.Element {
                       <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
                         user.rol === 'ADMINISTRADOR' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
                       }`}>
-                        {user.rol === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'}
+                        {(user.roles?.length ? user.roles : [user.rol]).map((role) =>
+                          role === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'
+                        ).join(' + ')}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -533,17 +540,27 @@ export default function UsersManagementPage(): JSX.Element {
                     autoComplete="email"
                   />
                 </label>
-                <label className="text-sm font-medium text-slate-700">
-                  Rol
-                  <select
-                    value={userEditForm.rol}
-                    onChange={(event) => setUserEditForm({ ...userEditForm, rol: event.target.value as User['rol'] })}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-                  >
-                    <option value="USUARIO">Usuario</option>
-                    <option value="ADMINISTRADOR">Administrador</option>
-                  </select>
-                </label>
+                <fieldset className="text-sm font-medium text-slate-700">
+                  <legend>Roles asignados</legend>
+                  <div className="mt-2 flex flex-wrap gap-4">
+                    {(['USUARIO', 'ADMINISTRADOR'] as const).map((role) => (
+                      <label key={role} className="flex items-center gap-2 font-normal">
+                        <input
+                          type="checkbox"
+                          checked={userEditForm.roles.includes(role)}
+                          onChange={(event) => {
+                            const roles = event.target.checked
+                              ? [...userEditForm.roles, role]
+                              : userEditForm.roles.filter((item) => item !== role);
+                            setUserEditForm({ ...userEditForm, roles, rol: roles[0] || 'USUARIO' });
+                          }}
+                          className="h-4 w-4 accent-[#1F4E34]"
+                        />
+                        {role === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700">
                   <input
                     type="checkbox"
