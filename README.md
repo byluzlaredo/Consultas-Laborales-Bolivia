@@ -48,13 +48,14 @@ Configura en `.env` (no en variables `VITE_*`):
 2. Ejecuta `migrations/001_normativa_storage_versioning.sql` una vez contra `DATABASE_VECTORIAL_URL`. Es aditiva: conserva tablas y versiones previas, separa vigencia de procesamiento y activa RLS sin políticas de acceso directo.
 3. En el SQL Editor del proyecto Supabase, ejecuta `migrations/002_supabase_storage_bucket.sql`. Crea/actualiza el bucket privado con límite de 20 MB y MIME permitido `application/pdf`; deliberadamente no permite lecturas o escrituras directas desde clientes anónimos o autenticados.
 4. Ejecuta `migrations/003_legal_processing_worker.sql` una vez contra `DATABASE_VECTORIAL_URL`. Añade el estado del trabajo, los intentos y los tiempos necesarios para recuperar tareas interrumpidas.
-5. Reinicia el backend tras configurar las variables. Las operaciones de gestión requieren el JWT de la aplicación y rol `ADMINISTRADOR`. El backend usa la clave de servicio únicamente para Storage y entrega URLs firmadas de corta duración a usuarios autenticados.
+5. Ejecuta `migrations/006_normativa_upload_deduplication.sql` una vez contra `DATABASE_VECTORIAL_URL`. Guarda el SHA-256 de cada PDF y evita registrar el mismo archivo dos veces.
+6. Reinicia el backend tras configurar las variables. Las operaciones de gestión requieren el JWT de la aplicación y rol `ADMINISTRADOR`. El backend usa la clave de servicio únicamente para Storage y entrega URLs firmadas de corta duración a usuarios autenticados.
 
 El backend accede a PostgreSQL mediante `pg` y la conexión de `DATABASE_VECTORIAL_URL`; no hay acceso a tablas expuesto directamente al navegador. Si se usa Supabase PostgreSQL, el rol de esa conexión debe poder modificar el esquema y ser propietario de las tablas (o tener permisos equivalentes), dado que RLS está habilitado sin políticas de acceso público.
 
 ### Uso y procesamiento RAG
 
-Un administrador puede cargar PDF, buscar y filtrar normas, editar metadatos, actualizar la vigencia, consultar el historial y registrar versiones. Cada versión es un PDF completo independiente; subir otra conserva las anteriores. La nueva versión queda pendiente y no cambia la versión fuente del RAG por sí sola. La acción **Seleccionar para RAG** cambia explícitamente la versión fuente; después debe ejecutarse **Procesar**. El RAG solo recupera fragmentos de versiones seleccionadas, procesadas y con vigencia `ACTIVO`.
+Un administrador puede cargar PDF, buscar y filtrar normas, editar metadatos, actualizar la vigencia, consultar el historial y registrar versiones. Las cargas nuevas se rechazan si ya existe el mismo tipo y número de norma o el mismo archivo SHA-256; para actualizar un documento usa **Agregar versión**, que conserva las versiones anteriores. La nueva versión queda pendiente y no cambia la versión fuente del RAG por sí sola. La acción **Seleccionar para RAG** cambia explícitamente la versión fuente; después debe ejecutarse **Procesar**. El RAG solo recupera fragmentos de versiones seleccionadas, procesadas y con vigencia `ACTIVO`.
 
 El trabajador RF08/RF09 funciona como un proceso separado del servidor web: no requiere que un administrador mantenga abierta la interfaz. Configura `OPENAI_API_KEY`, confirma que las migraciones 001 y 003 estén aplicadas y ejecuta:
 

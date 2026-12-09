@@ -165,7 +165,7 @@ II. DECRETOS SUPREMOS CLAVE (REGLAS OPERATIVAS DEL DIA A DIA)
 
 ---
 
-13. DECRETOS DE INCREMENTO SALARIAL (Normas de Emision Anual - Ej: DS 5516 / DS 4928)
+13. DECRETOS DE INCREMENTO SALARIAL (Normas de Emision Anual - Ej: DS 4928 y decretos posteriores)
 - Estado de version: [2 VERSIONES - Regimen dinamico anual]
   * Antigua: Decretos de anos anteriores (que fijaban el salario de cada gestion pasada).
   * Nueva / Vigente: Decreto Supremo del 1 de mayo de cada ano en curso.

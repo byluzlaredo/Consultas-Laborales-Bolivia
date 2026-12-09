@@ -1,5 +1,6 @@
-import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
+import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import { jsPDF } from 'jspdf';
+import { getSignatureBlockLineIndexes } from './laborDocuments';
 
 export const createLaborPdf = (title: string, content: string): Blob => {
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -7,9 +8,12 @@ export const createLaborPdf = (title: string, content: string): Blob => {
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(11);
   const rawLines = content.split('\n');
+  const signatureLines = getSignatureBlockLineIndexes(content);
+  const pageCenter = pdf.internal.pageSize.getWidth() / 2;
   let y = 24;
-  for (const rawLine of rawLines) {
+  for (const [index, rawLine] of rawLines.entries()) {
     const isTable = rawLine.trim().startsWith('+') || rawLine.trim().startsWith('|');
+    const centered = signatureLines.has(index);
     if (isTable) {
       pdf.setFont('courier', 'normal');
       pdf.setFontSize(8);
@@ -31,7 +35,7 @@ export const createLaborPdf = (title: string, content: string): Blob => {
             pdf.addPage();
             y = 24;
           }
-          pdf.text(line, 18, y);
+          pdf.text(line, centered ? pageCenter : 18, y, centered ? { align: 'center' } : {});
           y += 6;
         }
       }
@@ -41,11 +45,13 @@ export const createLaborPdf = (title: string, content: string): Blob => {
 };
 
 export const createLaborDocx = async (title: string, content: string): Promise<Blob> => {
+  const signatureLines = getSignatureBlockLineIndexes(content);
   const paragraphs = content.split('\n').map((line, index) => {
     const isHeading = line.startsWith('Ref.:');
     const isTable = line.trim().startsWith('+') || line.trim().startsWith('|');
     return new Paragraph({
       ...(isHeading ? { heading: HeadingLevel.HEADING_2 } : {}),
+      ...(signatureLines.has(index) ? { alignment: AlignmentType.CENTER } : {}),
       children: [
         new TextRun({
           text: line,

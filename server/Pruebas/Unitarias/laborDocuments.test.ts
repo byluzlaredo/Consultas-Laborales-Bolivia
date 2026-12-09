@@ -6,6 +6,7 @@ import {
   BOLIVIAN_CI_EXTENSIONS,
   formatBolivianIdentityCard,
   getCalendarDaysBetween,
+  getSignatureBlockLineIndexes,
   getTodayDateInputValue,
   getLaborDocumentTimingNotice,
   htmlDateToDisplay,
@@ -229,6 +230,19 @@ test('does not use the worker name as a made-up recipient', () => {
   assert.match(preview, /Empresa de prueba\nPresente\.-/);
   assert.doesNotMatch(preview, /Representante de la empresa/);
   assert.match(preview, /María Pérez/);
+});
+
+test('identifies only the signature line, name and identity card for centered rendering', () => {
+  const preview = buildLaborDocumentPreview(validResignation);
+  const lines = preview.split('\n');
+  const signatureIndex = lines.findIndex((line) => /^_{15,}$/.test(line.trim()));
+  const centeredLines = getSignatureBlockLineIndexes(preview);
+
+  assert.ok(signatureIndex >= 0);
+  assert.equal(centeredLines.has(signatureIndex), true);
+  assert.equal(centeredLines.has(signatureIndex + 1), true);
+  assert.equal(centeredLines.has(signatureIndex + 2), true);
+  assert.equal(centeredLines.has(lines.findIndex((line) => line === 'Atentamente,')), false);
 });
 
 test('creates readable PDF and DOCX file containers', async () => {

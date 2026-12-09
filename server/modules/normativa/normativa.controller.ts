@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import multer from 'multer';
-import { NormativaService } from './normativa.service.js';
+import { DuplicateNormativaError, NormativaService } from './normativa.service.js';
 import type { UploadNormativaDto, UpdateNormativaDto, ChangeStatusDto } from './normativa.dto.js';
 
 export const upload = multer({
@@ -83,7 +83,9 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error al cargar normativa';
-    const status = message.includes('Supabase Storage no está configurado') ? 503 : 500;
+    const status = error instanceof DuplicateNormativaError
+      ? 409
+      : message.includes('Supabase Storage no está configurado') ? 503 : 500;
     res.status(status).json({
       success: false,
       message,
@@ -208,7 +210,9 @@ export const uploadVersionNormativaController = async (req: Request, res: Respon
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : NormativaService.getUpdateErrorMessage();
-    const status = message.includes('Supabase Storage no está configurado')
+    const status = error instanceof DuplicateNormativaError
+      ? 409
+      : message.includes('Supabase Storage no está configurado')
       ? 503
       : message === 'No se pudo actualizar la normativa' || message.includes('Supabase Storage')
         ? 500

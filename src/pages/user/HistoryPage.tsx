@@ -37,18 +37,38 @@ export default function HistoryPage(): JSX.Element {
   const [downloadingDocumentId, setDownloadingDocumentId] = useState<number | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setHistory({ documents: [], chats: [] });
+    setError('');
+
     const load = async (): Promise<void> => {
       setLoading(true);
       try {
-        const response = await fetch('/api/laboral/history', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+        const response = await fetch('/api/laboral/history', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.message || 'Error de comunicación con el servidor');
-        setHistory(data.data as HistoryData);
+        const result = data.data as Partial<HistoryData> | undefined;
+        if (!result || !Array.isArray(result.documents) || !Array.isArray(result.chats)) {
+          throw new Error('El servidor devolvió un historial inválido.');
+        }
+        if (active) setHistory({ documents: result.documents, chats: result.chats });
       } catch (historyError) {
+        if (!active || (historyError instanceof Error && historyError.name === 'AbortError')) return;
         setError(historyError instanceof Error ? historyError.message : 'Error de comunicación con el servidor');
-      } finally { setLoading(false); }
+      } finally {
+        if (active) setLoading(false);
+      }
     };
     void load();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [token]);
 
   const hasData = history.documents.length > 0 || history.chats.length > 0;

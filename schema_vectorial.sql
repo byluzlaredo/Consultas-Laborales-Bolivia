@@ -26,6 +26,7 @@ CREATE TABLE documento_legal (
     contenido_completo TEXT,
     total_paginas INTEGER,
     version VARCHAR(50),
+    contenido_sha256 VARCHAR(64),
     fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

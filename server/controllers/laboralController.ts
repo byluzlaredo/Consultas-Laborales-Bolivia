@@ -136,11 +136,26 @@ export const calculateBenefits = async (req: Request, res: Response): Promise<vo
 
 export const getHistory = async (req: Request, res: Response): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    res.status(401).json({ success: false, message: 'Sesión no válida' });
+    return;
+  }
+
   try {
     const [documents, chats] = await Promise.all([
-      pool.query('SELECT id_documento AS id, titulo AS title, contenido AS content, formato, fecha_creacion AS created_at FROM documento_laboral WHERE id_usuario = $1 ORDER BY fecha_creacion DESC', [userId]),
-      pool.query('SELECT id_chat AS id, titulo AS title, fecha_creacion AS created_at FROM chat WHERE id_usuario = $1 ORDER BY fecha_creacion DESC', [userId]),
+      pool.query(
+        'SELECT d.id_documento AS id, d.titulo AS title, d.contenido AS content, d.formato, d.fecha_creacion AS created_at FROM documento_laboral AS d WHERE d.id_usuario = $1 ORDER BY d.fecha_creacion DESC',
+        [userId]
+      ),
+      pool.query(
+        'SELECT c.id_chat AS id, c.titulo AS title, c.fecha_creacion AS created_at FROM chat AS c WHERE c.id_usuario = $1 ORDER BY c.fecha_creacion DESC',
+        [userId]
+      ),
     ]);
     res.json({ success: true, data: { documents: documents.rows, chats: chats.rows } });
-  } catch (error) { console.error(error); res.status(500).json({ success: false, message: 'No se pudo cargar el historial.' }); }
+  } catch (error) {
+    console.error('Error al cargar el historial personal', error);
+    res.status(500).json({ success: false, message: 'No se pudo cargar el historial.' });
+  }
 };

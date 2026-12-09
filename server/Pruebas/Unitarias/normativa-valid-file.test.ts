@@ -66,3 +66,24 @@ test('acepta los tipos de documento usados por códigos, jurisprudencia e instru
     assert.equal(result.valid, true, `Debe aceptar el tipo ${tipo}`);
   }
 });
+
+test('normaliza el tipo y número legal para bloquear duplicados con formato distinto', () => {
+  const firstKey = NormativaService.getNormativaDeduplicationKey({
+    titulo: 'Decreto Supremo 4928',
+    tipo: 'Decreto Supremo',
+    numero: '4928',
+  });
+  const formattedDuplicateKey = NormativaService.getNormativaDeduplicationKey({
+    titulo: 'Otra forma del mismo decreto',
+    tipo: 'decreto supremo',
+    numero: 'N° 4.928',
+  });
+  const differentNumberKey = NormativaService.getNormativaDeduplicationKey({
+    titulo: 'Decreto Supremo 4929',
+    tipo: 'Decreto Supremo',
+    numero: '4929',
+  });
+
+  assert.equal(firstKey, formattedDuplicateKey);
+  assert.notEqual(firstKey, differentNumberKey);
+});

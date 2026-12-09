@@ -28,3 +28,27 @@ test('mantiene una pregunta corta de seguimiento dentro del flujo RAG laboral', 
   assert.notEqual(analysis.intent, 'general');
   assert.match(analysis.retrievalQuery, /indemnización/i);
 });
+
+test('prioriza el Decreto Ley 16187 artículo 2 en consultas de renovaciones a plazo fijo', () => {
+  const analysis = analyzeQuery(
+    '¿Cuántas veces pueden renovarme un contrato a plazo fijo y cuándo pasa a indefinido?',
+    ''
+  );
+
+  assert.equal(analysis.intent, 'consulta_laboral');
+  assert.equal(analysis.facts.contratoPlazoFijo, true);
+  assert.match(analysis.retrievalQuery, /Decreto Ley N.º 16187 artículo 2/);
+  assert.match(analysis.retrievalQuery, /máximo dos contratos sucesivos/);
+  assert.match(analysis.retrievalQuery, /conversión a contrato por tiempo indefinido/);
+});
+
+test('detecta consultas de renovaciones a plazo fijo dentro del historial', () => {
+  const analysis = analyzeQuery(
+    '¿se convierte en indefinido?',
+    'Usuario: tengo tres contratos temporales sucesivos desde hace meses.\nAsistente: revisaremos los límites de renovación.'
+  );
+
+  assert.equal(analysis.intent, 'consulta_laboral');
+  assert.equal(analysis.facts.contratoPlazoFijo, true);
+  assert.match(analysis.retrievalQuery, /Decreto Ley N.º 16187 artículo 2/);
+});

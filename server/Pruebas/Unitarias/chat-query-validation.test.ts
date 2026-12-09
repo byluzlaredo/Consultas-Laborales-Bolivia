@@ -4,6 +4,7 @@ import {
   createChatRateLimiter,
   normalizeChatQuery,
   isValidLaborQuery,
+  isValidFollowUp,
   isValidRequestId,
   INVALID_QUERY_MESSAGE,
 } from '../../controllers/chatController.js';
@@ -26,6 +27,15 @@ test('RF12 rechaza entradas vacías y solo controles con el mensaje obligatorio'
 test('RF12 rechaza valores que no sean texto', () => {
   assert.equal(normalizeChatQuery(null), '');
   assert.equal(normalizeChatQuery({ question: 'consulta' }), '');
+});
+
+test('acepta respuestas breves como seguimiento de una conversación existente', () => {
+  assert.equal(isValidFollowUp('ayer'), true);
+  assert.equal(isValidFollowUp('sí'), true);
+  assert.equal(isValidFollowUp('no'), true);
+  assert.equal(isValidFollowUp('  '), false);
+  assert.equal(isValidFollowUp('?'), false);
+  assert.equal(isValidLaborQuery('ayer'), false);
 });
 
 test('RF15 valida identificadores idempotentes UUID', () => {

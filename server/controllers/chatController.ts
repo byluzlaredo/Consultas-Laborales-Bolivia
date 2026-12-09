@@ -61,11 +61,10 @@ export const isValidLaborQuery = (question: string): boolean => {
   return words.length >= 2 && letters.length >= 4 && vowels.length / letters.length >= 0.2;
 };
 
-const isValidFollowUp = (question: string): boolean => {
+export const isValidFollowUp = (question: string): boolean => {
   const normalized = question.trim();
-  const words = normalized.split(/\s+/).filter(Boolean);
   const letters = normalized.match(/[a-záéíóúñ]/gi) || [];
-  return normalized.length >= 2 && words.length >= 2 && letters.length >= 3;
+  return normalized.length >= 2 && letters.length >= 2;
 };
 
 export const postChatQuery = async (req: Request, res: Response): Promise<void> => {

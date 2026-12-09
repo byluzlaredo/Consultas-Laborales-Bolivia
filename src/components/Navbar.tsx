@@ -2,7 +2,7 @@ import { LogIn, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const navItems = [
-  { label: 'Inicio', href: '#' },
+  { label: 'Inicio', href: '#inicio' },
   { label: 'Funcionalidades', href: '#funcionalidades' },
   { label: 'Cómo funciona', href: '#como-funciona' },
   { label: 'FAQ', href: '#faq' },

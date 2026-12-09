@@ -678,7 +678,7 @@ export default function BenefitsCalculatorPage(): JSX.Element {
                         )}
                       </div>
                       <div className="border-r border-slate-800 px-3 py-2 text-right text-xs">
-                        DE <strong>{resultValue.tiempoServicio.meses}</strong> MESES Y <strong>{resultValue.vacaciones.diasProporcionales}</strong> DÍAS
+                        <strong>{resultValue.vacaciones.diasProporcionales}</strong> DÍAS NETOS A PAGAR
                       </div>
                       <div className="w-36 p-2 text-right font-semibold">
                         {bs(resultValue.vacaciones.montoProporcional)}

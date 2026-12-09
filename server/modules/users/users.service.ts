@@ -298,7 +298,7 @@ export class UsersService {
       values.push(correo);
     }
 
-    if (data.rol !== undefined) {
+    if (data.rol !== undefined && data.roles === undefined) {
       updates.push(`rol = $${paramIndex++}`);
       values.push(data.rol);
       updates.push(`roles = $${paramIndex++}`);

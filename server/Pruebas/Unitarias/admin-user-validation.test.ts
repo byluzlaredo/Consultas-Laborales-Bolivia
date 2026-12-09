@@ -66,6 +66,10 @@ test('valida los campos editables de un usuario', () => {
     UsersService.validateAdminUpdateUserInput({ correo: 'correo-invalido' }).error,
     'El correo electrónico no es válido.'
   );
+  assert.equal(
+    UsersService.validateAdminUpdateUserInput({ roles: [] }).error,
+    'Debes asignar al menos un rol válido.'
+  );
 });
 
 test('protege el alta admin y fija ambos roles exclusivamente en el backend', () => {

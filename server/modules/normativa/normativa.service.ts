@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { v4 as uuidv4 } from 'uuid';
 import pdfParse from 'pdf-parse';
 import { getClient, queryDb, queryDbSingle } from '../../database/index.js';
@@ -42,6 +43,33 @@ interface VersionDb {
   subido_por?: number | null;
 }
 
+interface DuplicateNormativaDb {
+  id_normativa: string;
+  titulo: string;
+  tipo: string;
+  numero: string;
+}
+
+export class DuplicateNormativaError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DuplicateNormativaError';
+  }
+}
+
+const findDuplicateNormativaQuery = `
+  SELECT n.id_normativa, n.titulo, n.tipo, n.numero
+  FROM normativa n
+  LEFT JOIN documento_legal d ON d.id_normativa = n.id_normativa
+  WHERE (
+    LOWER(BTRIM(n.tipo)) = $1
+    AND (
+      ($2::text IS NOT NULL AND REGEXP_REPLACE(n.numero, '[^0-9]', '', 'g') = $2)
+      OR ($2::text IS NULL AND LOWER(BTRIM(n.titulo)) = $3 AND LOWER(BTRIM(n.numero)) = $4)
+    )
+  ) OR d.contenido_sha256 = $5
+  LIMIT 1`;
+
 export class NormativaService {
   static readonly allowedTypes = [
     'Ley',
@@ -56,6 +84,25 @@ export class NormativaService {
 
   private static isLegalStatus(value: string): value is ChangeStatusDto['estado'] {
     return this.allowedLegalStatuses.includes(value);
+  }
+
+  private static normalizeMetadataPart(value: string): string {
+    return value.toLocaleLowerCase('es-BO')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  static getNormativaDeduplicationKey(data: { titulo: string; tipo: string; numero: string }): string {
+    const tipo = this.normalizeMetadataPart(data.tipo);
+    const numero = this.normalizeMetadataPart(data.numero);
+    const numericIdentifier = /^[\sNn°ºo#./-]*\d[\d\s./-]*$/i.test(data.numero)
+      ? data.numero.match(/\d+/g)?.join('')
+      : null;
+    return numericIdentifier
+      ? `${tipo}:numero:${numericIdentifier}`
+      : `${tipo}:titulo:${this.normalizeMetadataPart(data.titulo)}:numero:${numero}`;
   }
 
   static validatePdfContent(file: Buffer): { valid: boolean; message?: string } {
@@ -179,6 +226,24 @@ export class NormativaService {
     const fileValidation = this.validatePdfContent(file);
     if (!fileValidation.valid) throw new Error(fileValidation.message);
 
+    const fileSha256 = createHash('sha256').update(file).digest('hex');
+    const tipoKey = this.normalizeMetadataPart(data.tipo);
+    const tituloKey = this.normalizeMetadataPart(data.titulo);
+    const numeroKey = this.normalizeMetadataPart(data.numero);
+    const isNumberedNormativa = /^[\sNn°ºo#./-]*\d[\d\s./-]*$/i.test(data.numero);
+    const numeroDigits = isNumberedNormativa ? data.numero.match(/\d+/g)?.join('') ?? null : null;
+    const duplicateParams = [tipoKey, numeroDigits, tituloKey, numeroKey, fileSha256];
+    const existing = await queryDbSingle<DuplicateNormativaDb>(
+      findDuplicateNormativaQuery,
+      duplicateParams,
+      true
+    );
+    if (existing) {
+      throw new DuplicateNormativaError(
+        `La normativa "${existing.titulo}" (${existing.tipo} ${existing.numero}) ya está registrada. Si deseas cargar una actualización, agrega una nueva versión.`
+      );
+    }
+
     const id_normativa = uuidv4();
     const id_version = uuidv4();
     const objectPath = `${id_normativa}/v1/${id_version}.pdf`;
@@ -189,6 +254,22 @@ export class NormativaService {
       await SupabaseStorageService.upload(objectPath, file);
       uploaded = true;
       await client.query('BEGIN');
+      const deduplicationKey = this.getNormativaDeduplicationKey(data);
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        tipoKey,
+        deduplicationKey,
+      ]);
+      const duplicate = await client.query<DuplicateNormativaDb>(
+        findDuplicateNormativaQuery,
+        duplicateParams
+      );
+      if (duplicate.rowCount) {
+        const existingNormativa = duplicate.rows[0];
+        throw new DuplicateNormativaError(
+          `La normativa "${existingNormativa.titulo}" (${existingNormativa.tipo} ${existingNormativa.numero}) ya está registrada. Si deseas cargar una actualización, agrega una nueva versión.`
+        );
+      }
+
       await client.query(
         `INSERT INTO normativa
            (id_normativa, titulo, tipo, numero, fuente, fecha_publicacion, estado,
@@ -207,8 +288,8 @@ export class NormativaService {
       await client.query(
         `INSERT INTO documento_legal
            (id_documento, id_normativa, nombre, url_fuente, version, total_paginas,
-            storage_bucket, storage_path, es_version_actual, estado_procesamiento, subido_por)
-         VALUES ($1, $2, $3, $4, '1', NULL, $5, $6, TRUE, 'PENDIENTE', $7)`,
+            storage_bucket, storage_path, contenido_sha256, es_version_actual, estado_procesamiento, subido_por)
+         VALUES ($1, $2, $3, $4, '1', NULL, $5, $6, $7, TRUE, 'PENDIENTE', $8)`,
         [
           id_version,
           id_normativa,
@@ -216,6 +297,7 @@ export class NormativaService {
           `supabase://${SupabaseStorageService.bucket}/${objectPath}`,
           SupabaseStorageService.bucket,
           objectPath,
+          fileSha256,
           uploadedBy ?? null,
         ]
       );
@@ -225,6 +307,14 @@ export class NormativaService {
       if (uploaded) await this.removeUploadedObject(objectPath).catch((cleanupError) => {
         console.error(cleanupError);
       });
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === '23505'
+      ) {
+        throw new DuplicateNormativaError('Este mismo archivo normativo ya fue cargado anteriormente.');
+      }
       throw error;
     } finally {
       client.release();
@@ -283,6 +373,7 @@ export class NormativaService {
       if (!metadataValidation.valid) throw new Error(metadataValidation.message);
     }
 
+    const fileSha256 = createHash('sha256').update(file).digest('hex');
     const id_documento = uuidv4();
     const client = await getClient(true);
     let objectPath = '';
@@ -296,6 +387,14 @@ export class NormativaService {
       );
       const normativa = normativaResult.rows[0];
       if (!normativa) throw new Error('Normativa no encontrada');
+
+      const duplicateFile = await client.query<{ id_documento: string }>(
+        'SELECT id_documento FROM documento_legal WHERE contenido_sha256 = $1 LIMIT 1',
+        [fileSha256]
+      );
+      if (duplicateFile.rowCount) {
+        throw new DuplicateNormativaError('Este mismo archivo ya está registrado. Para corregir metadatos, edita la normativa existente.');
+      }
 
       const versionResult = await client.query<{ next_version: number; previous_id: string | null }>(
         `SELECT COALESCE(MAX(CASE WHEN version ~ '^[0-9]+$' THEN version::INTEGER ELSE 0 END), 0) + 1 AS next_version,
@@ -315,9 +414,9 @@ export class NormativaService {
       await client.query(
         `INSERT INTO documento_legal
            (id_documento, id_normativa, nombre, url_fuente, version, total_paginas,
-            storage_bucket, storage_path, id_version_anterior, es_version_actual,
+            storage_bucket, storage_path, contenido_sha256, id_version_anterior, es_version_actual,
             estado_procesamiento, subido_por)
-         VALUES ($1, $2, $3, $4, $5, NULL, $6, $7, $8, FALSE, 'PENDIENTE', $9)`,
+         VALUES ($1, $2, $3, $4, $5, NULL, $6, $7, $8, $9, FALSE, 'PENDIENTE', $10)`,
         [
           id_documento,
           id_normativa,
@@ -326,6 +425,7 @@ export class NormativaService {
           String(versionNumber),
           SupabaseStorageService.bucket,
           objectPath,
+          fileSha256,
           previousId,
           uploadedBy ?? null,
         ]
@@ -367,6 +467,14 @@ export class NormativaService {
       if (uploaded && objectPath) await this.removeUploadedObject(objectPath).catch((cleanupError) => {
         console.error(cleanupError);
       });
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === '23505'
+      ) {
+        throw new DuplicateNormativaError('Este mismo archivo ya está registrado.');
+      }
       throw error;
     } finally {
       client.release();

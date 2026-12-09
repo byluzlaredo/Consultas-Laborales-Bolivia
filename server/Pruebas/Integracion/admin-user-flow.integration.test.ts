@@ -113,6 +113,19 @@ test('flujo completo de creación, acceso y separación de cuentas administrativ
     assert.equal(newAdminLogin.status, 401);
 
     const createdAdminId = (createdAdmin.body.data as ApiUser).id_usuario;
+    const updatedAdmin = await apiRequest(`/api/admin/users/${createdAdminId}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: {
+        nombre: 'QA Updated',
+        rol: 'ADMINISTRADOR',
+        roles: ['ADMINISTRADOR'],
+      },
+    });
+    assert.equal(updatedAdmin.status, 200);
+    assert.equal((updatedAdmin.body.data as ApiUser).nombre, 'QA Updated');
+    assert.deepEqual((updatedAdmin.body.data as ApiUser & { roles: string[] }).roles, ['ADMINISTRADOR']);
+
     const deactivateAdmin = await apiRequest(`/api/admin/users/${createdAdminId}`, {
       method: 'PATCH',
       token: adminToken,

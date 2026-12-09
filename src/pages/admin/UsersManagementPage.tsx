@@ -548,18 +548,20 @@ export default function UsersManagementPage(): JSX.Element {
                         <input
                           type="checkbox"
                           checked={userEditForm.roles.includes(role)}
+                          disabled={userEditForm.roles.length === 1 && userEditForm.roles.includes(role)}
                           onChange={(event) => {
                             const roles = event.target.checked
                               ? [...userEditForm.roles, role]
                               : userEditForm.roles.filter((item) => item !== role);
                             setUserEditForm({ ...userEditForm, roles, rol: roles[0] || 'USUARIO' });
                           }}
-                          className="h-4 w-4 accent-[#1F4E34]"
+                          className="h-4 w-4 accent-[#1F4E34] disabled:cursor-not-allowed"
                         />
                         {role === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'}
                       </label>
                     ))}
                   </div>
+                  <p className="mt-2 text-xs font-normal text-slate-500">Debes mantener al menos un rol asignado.</p>
                 </fieldset>
                 <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700">
                   <input

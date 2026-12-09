@@ -352,6 +352,58 @@ function calcularDesahucio(
   };
 }
 
+export interface DeclaredDurationBenefitsEstimateInput {
+  salaryMonthly: number;
+  months: number;
+  days: number;
+  motive: BenefitsCalculationInput['motivo'];
+}
+
+export const estimateBenefitsByDeclaredDuration = (
+  input: DeclaredDurationBenefitsEstimateInput
+): {
+  indemnizacion: number;
+  desahucio: number;
+  aguinaldoSiMismaGestion: number | null;
+  totalSiAguinaldoPendiente: number | null;
+} => {
+  if (
+    !Number.isFinite(input.salaryMonthly) || input.salaryMonthly <= 0
+    || !Number.isInteger(input.months) || input.months < 0
+    || !Number.isInteger(input.days) || input.days < 0 || input.days >= 30
+  ) {
+    throw new Error('La duración y el salario deben ser válidos para estimar beneficios.');
+  }
+
+  const totalDiasComerciales = input.months * 30 + input.days;
+  const years = Math.floor(totalDiasComerciales / 360);
+  const remainingDaysAfterYears = totalDiasComerciales - years * 360;
+  const months = Math.floor(remainingDaysAfterYears / 30);
+  const days = remainingDaysAfterYears - months * 30;
+  const indemnizacion = calcularIndemnizacion(
+    input.salaryMonthly,
+    years,
+    months,
+    days,
+    totalDiasComerciales,
+    input.motive,
+    0
+  ).subtotal;
+  const desahucio = calcularDesahucio(input.salaryMonthly, input.motive).subtotal;
+  const aguinaldoSiMismaGestion = totalDiasComerciales <= 360
+    ? Math.round((input.salaryMonthly / 12 * input.months + input.salaryMonthly / 360 * input.days) * 100) / 100
+    : null;
+
+  return {
+    indemnizacion,
+    desahucio,
+    aguinaldoSiMismaGestion,
+    totalSiAguinaldoPendiente: aguinaldoSiMismaGestion === null
+      ? null
+      : Math.round((indemnizacion + desahucio + aguinaldoSiMismaGestion) * 100) / 100,
+  };
+};
+
 /**
  * Calcula el Aguinaldo proporcional de Navidad (Ley 18/12/1944)
  */
@@ -773,7 +825,7 @@ D. AGUINALDO PROPORCIONAL DE NAVIDAD (según el motor implementado)
 
 E. VACACIONES PENDIENTES NO GOZADAS (según los días declarados y el motor implementado)
    - Días completos adicionales declarados: ${output.vacaciones.diasPendientes}.
-   - Días proporcionales del ciclo actual: ${output.vacaciones.diasProporcionales.toFixed(2)} (escala de ${output.vacaciones.escalaAnual} días/año).
+   - Días proporcionales de vacación del ciclo actual, descontados los días ya usados: ${output.vacaciones.diasProporcionales.toFixed(2)} (escala de ${output.vacaciones.escalaAnual} días/año).
    - Cálculo: (${output.spi.toFixed(2)} / 30) × (${output.vacaciones.diasPendientes} + ${output.vacaciones.diasProporcionales.toFixed(2)}) = ${output.vacaciones.subtotal.toFixed(2)} BS.
    SUBTOTAL VACACIONES: ${output.vacaciones.subtotal.toFixed(2)} BS.
 

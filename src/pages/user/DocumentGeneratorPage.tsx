@@ -6,6 +6,7 @@ import { createLaborDocx, createLaborPdf } from '../../utils/laborDocumentExport
 import {
   buildLaborDocumentPreview,
   EXPORT_DOCUMENT_ERROR,
+  getSignatureBlockLineIndexes,
   getLaborDocumentTimingNotice,
   getTodayDateInputValue,
   htmlDateToDisplay,
@@ -288,6 +289,7 @@ export default function DocumentGeneratorPage(): JSX.Element {
   const generatedPreview = buildLaborDocumentPreview(form, benefitsReport, documentVersion);
   const preview = manualPreview ?? generatedPreview;
   const documentTitle = form.type;
+  const signatureLines = getSignatureBlockLineIndexes(preview);
   const requiredFields = requiredLaborDocumentFields(form.type);
   const validationErrors = validateLaborDocumentForm(form);
   const canExport = Object.keys(validationErrors).length === 0;
@@ -824,7 +826,11 @@ export default function DocumentGeneratorPage(): JSX.Element {
               </label>
             ) : (
               <article aria-live="polite" className="mt-5 max-h-[65vh] min-h-[320px] max-w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-white p-4 font-serif text-[14px] leading-7 text-slate-800 shadow-inner sm:max-h-[72vh] sm:min-h-[480px] sm:p-8 [overflow-wrap:anywhere]">
-                {preview}
+                {preview.split('\n').map((line, index) => (
+                  <div key={index} className={signatureLines.has(index) ? 'text-center' : undefined}>
+                    {line || '\u00a0'}
+                  </div>
+                ))}
               </article>
             )}
             {!canExport && <p className="mt-3 text-sm text-slate-600">Completa los campos obligatorios para descargarlo. La vista previa refleja lo que vas escribiendo.</p>}

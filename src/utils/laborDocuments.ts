@@ -355,6 +355,25 @@ const destination = (form: LaborDocumentForm): string => {
 const signature = (form: LaborDocumentForm): string =>
   `Atentamente,\n\n\n______________________________\n${form.nombre || 'Nombre del trabajador'}\nC.I. ${formatBolivianIdentityCard(form)}`;
 
+export const getSignatureBlockLineIndexes = (content: string): Set<number> => {
+  const lines = content.split('\n');
+  const signatureLines = new Set<number>();
+
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!/^_{15,}$/.test(lines[index].trim())) continue;
+
+    signatureLines.add(index);
+    for (let nextIndex = index + 1; nextIndex < lines.length && nextIndex <= index + 3; nextIndex += 1) {
+      const line = lines[nextIndex].trim();
+      if (!line) break;
+      signatureLines.add(nextIndex);
+      if (/^C\.I\./i.test(line)) break;
+    }
+  }
+
+  return signatureLines;
+};
+
 const workerSummary = (form: LaborDocumentForm): string =>
   `Yo, ${form.nombre || '________________'}, con C.I. ${formatBolivianIdentityCard(form)}, quien desempeña el cargo de ${form.cargo || '________________'} en ${form.empresa || '________________'}${form.nitEmpresa ? ` (NIT ${form.nitEmpresa})` : ''}`;
 
