@@ -9,6 +9,21 @@ interface MetadataForm {
   numero: string;
 }
 
+interface UploadResponse {
+  success?: boolean;
+  message?: string;
+  data?: {
+    normativa?: {
+      id_normativa?: string;
+    };
+  };
+}
+
+interface ProcessingResponse {
+  success?: boolean;
+  message?: string;
+}
+
 const initialForm: MetadataForm = {
   titulo: '',
   tipo: 'Ley',
@@ -22,6 +37,7 @@ export default function DocumentUploader(): JSX.Element {
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     const selected = event.target.files?.[0] ?? null;
@@ -56,7 +72,7 @@ export default function DocumentUploader(): JSX.Element {
     }
 
     if (!form.titulo.trim() || !form.numero.trim()) {
-      setError('Complete todos los metadatos obligatorios');
+      setError('Complete el título y el número de la norma');
       return;
     }
 
@@ -65,37 +81,63 @@ export default function DocumentUploader(): JSX.Element {
     formData.append('titulo', form.titulo);
     formData.append('tipo', form.tipo);
     formData.append('numero', form.numero);
-    formData.append('fuente', `PDF cargado por administración: ${file.name}`);
-    formData.append('fecha_publicacion', new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/La_Paz' }).format(new Date()));
 
     const token = localStorage.getItem('clb_token');
 
     try {
+      setIsSubmitting(true);
       const response = await fetch('/api/normativa', {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       });
 
-      const data = await response.json();
+      const data = await response.json() as UploadResponse;
 
       if (!response.ok) {
         throw new Error(data.message || 'Error al cargar la normativa');
       }
 
-      setSuccess('Normativa creada como activa y PDF subido a Storage. Pendiente de procesamiento.');
+      const normativaId = data.data?.normativa?.id_normativa;
       setFile(null);
       setForm(initialForm);
       if (inputRef.current) {
         inputRef.current.value = '';
       }
+
+      if (!normativaId) {
+        setError('La normativa se registró, pero el servidor no devolvió su identificador para iniciar el procesamiento.');
+        return;
+      }
+
+      setSuccess('Normativa registrada. Extrayendo el texto y generando la búsqueda vectorial...');
+      const processingResponse = await fetch(`/api/admin/normativa/${normativaId}/procesar`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const processing = await processingResponse.json() as ProcessingResponse;
+
+      if (!processingResponse.ok) {
+        setError(
+          `La normativa quedó registrada, pero no se pudo completar el procesamiento: ${
+            processing.message || 'error desconocido'
+          } Revisa su estado en Gestión de normativa y vuelve a procesarla.`
+        );
+        setSuccess('');
+        return;
+      }
+
+      setSuccess(processing.message || 'Normativa registrada, procesada y vectorizada correctamente.');
     } catch (uploadError) {
       const message = uploadError instanceof TypeError
-        ? 'No se pudo conectar con el servidor. Inicie la API con npm run dev:server.'
+        ? 'No se pudo conectar con el servidor. Si la carga ya fue registrada, revisa Gestión de normativa antes de volver a subir el archivo.'
         : uploadError instanceof Error
           ? uploadError.message
           : 'Error al cargar la normativa';
       setError(message);
+      setSuccess('');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -193,7 +235,6 @@ export default function DocumentUploader(): JSX.Element {
                 required
               />
             </div>
-
           </div>
 
           {error && (
@@ -204,8 +245,8 @@ export default function DocumentUploader(): JSX.Element {
             <div className="rounded-xl border border-[#1F4E34]/20 bg-[#1F4E34]/5 px-4 py-3 text-sm text-[#1F4E34]">{success}</div>
           )}
 
-          <button type="submit" className="btn-primary w-full py-3.5 text-base">
-            Guardar normativa
+          <button type="submit" disabled={isSubmitting} className="btn-primary w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-60">
+            {isSubmitting ? 'Registrando y procesando...' : 'Guardar y procesar normativa'}
           </button>
         </form>
       </div>

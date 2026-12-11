@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, FilePlus2, FileText, LogOut, Menu, Pencil, Settings, Users, X } from 'lucide-react';
+import { BarChart3, FilePlus2, FileText, LogOut, Menu, Pencil, Settings, User, Users, X } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
@@ -84,6 +84,10 @@ export default function SidebarAdmin(): JSX.Element {
         <NavLink to="/admin/configuracion" onClick={closeMenu} className={linkClass}>
           <Settings size={18} />
           Configuración IA
+        </NavLink>
+        <NavLink to="/profile" onClick={closeMenu} className={linkClass}>
+          <User size={18} />
+          Mi perfil
         </NavLink>
       </nav>
     </aside>

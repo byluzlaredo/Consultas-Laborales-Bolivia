@@ -66,10 +66,13 @@ export const isLaborRelevant = (text: string): boolean => {
     && workContext.test(body);
   const directBodyContext =
     /\b(?:relacion(?:es)? laborales?|contrato(?:s)? de trabajo|derechos? laborales?|seguridad social|prevision social|higiene y seguridad ocupacional|accidente(?:s)? de trabajo|enfermedad(?:es)? profesional(?:es)?|trabajo forzoso|trabajo infantil|trabajo adolescente|edad minima para trabajar|actividad(?:es)? laborales?|estabilidad laboral|acoso laboral|discriminacion laboral|beneficios sociales|jornada laboral|licencia por maternidad|salario dominical)\b/i.test(body);
+  const fixedTermContractContext =
+    /\b(?:contratos?\s+sucesivos?|contratos?\s+a\s+plazo\s+fijo|plazo\s+fijo|tareas?\s+propias\s+y\s+permanentes)\b/i.test(normalized);
 
   return directTitleTerms.test(title)
     || childLaborTerms.test(normalized)
     || directBodyContext
+    || fixedTermContractContext
     || wageWithEmploymentContext
     || /\bactividades? en el marco familiar\b|\bactividades? comunitarias familiares\b/i.test(normalized);
 };

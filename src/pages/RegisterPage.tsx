@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { DEPARTAMENTOS_BOLIVIA, type RegistroUsuarioInput } from '../types/auth';
 import { getPasswordRequirementsMessage } from '../utils/passwordValidation';
+import PasswordInput from '../components/PasswordInput';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -206,10 +207,9 @@ export function RegisterPage() {
 
                 <div>
                   <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">Contraseña</label>
-                  <input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
                     autoComplete="new-password"
                     value={formData.password}
                     onChange={handleChange}
@@ -225,10 +225,9 @@ export function RegisterPage() {
 
                 <div>
                   <label htmlFor="passwordConfirm" className="mb-1.5 block text-sm font-medium text-slate-700">Confirmar contraseña</label>
-                  <input
+                  <PasswordInput
                     id="passwordConfirm"
                     name="passwordConfirm"
-                    type="password"
                     autoComplete="new-password"
                     value={formData.passwordConfirm}
                     onChange={handleChange}

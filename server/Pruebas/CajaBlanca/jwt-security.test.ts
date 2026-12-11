@@ -40,3 +40,22 @@ test('caja blanca firma JWT con claims y rechaza tokens manipulados o vencidos',
   assert.throws(() => AuthService.verifyToken(tamperedToken));
   assert.throws(() => AuthService.verifyToken(expiredToken));
 });
+
+test('mantiene el rol seleccionado si está asignado y evita usar uno revocado', () => {
+  const dualRoleUser = {
+    rol: 'USUARIO' as const,
+    roles: ['USUARIO', 'ADMINISTRADOR'] as ('USUARIO' | 'ADMINISTRADOR')[],
+  };
+  const userOnlyAccount = {
+    rol: 'USUARIO' as const,
+    roles: ['USUARIO'] as ('USUARIO' | 'ADMINISTRADOR')[],
+  };
+
+  assert.equal(AuthService.resolveActiveRole(dualRoleUser, 'ADMINISTRADOR'), 'ADMINISTRADOR');
+  assert.equal(AuthService.resolveActiveRole(userOnlyAccount, 'ADMINISTRADOR'), 'USUARIO');
+  assert.deepEqual(AuthService.getUserRoles(dualRoleUser), ['USUARIO', 'ADMINISTRADOR']);
+  assert.deepEqual(AuthService.getUserRoles({
+    rol: 'ADMINISTRADOR',
+    roles: ['USUARIO'],
+  }), ['ADMINISTRADOR']);
+});

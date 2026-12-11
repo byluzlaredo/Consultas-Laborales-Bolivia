@@ -32,6 +32,20 @@ test('conserva solo los párrafos laborales dentro de un artículo mixto', () =>
   assert.equal(filtered.text, 'El trabajo infantil en actividades peligrosas queda prohibido.');
 });
 
+test('conserva el artículo 2 del Decreto Ley 16187 sobre contratos sucesivos', () => {
+  const article = extractLegalArticles(
+    'ARTÍCULO 2.- No está permitido más de dos contratos sucesivos a plazo fijo. Tampoco están permitidos\n'
+    + 'contratos a plazo en tareas propias y permanentes de la Empresa. En caso de evidenciarse la infracción\n'
+    + 'se dispondrá que el contrato a plazo fijo se convierta en contrato de tiempo indefinido.'
+  ).find((item) => item.number === 2);
+
+  assert.ok(article);
+  const filtered = filterLaborRelevantArticle(article);
+  assert.ok(filtered);
+  assert.match(filtered.text, /contratos sucesivos a plazo fijo/);
+  assert.match(filtered.text, /tareas propias y permanentes/);
+});
+
 test('RF08: conserva preámbulo, capítulos, numeración y contenido de artículos', () => {
   const articles = extractLegalArticles(
     'LEY DE PRUEBA\nCAPÍTULO I\nSECCIÓN I\nARTÍCULO 1.- Objeto\nLa norma regula derechos laborales.\nARTICULO 2. Alcance\nAplica a las relaciones laborales.'

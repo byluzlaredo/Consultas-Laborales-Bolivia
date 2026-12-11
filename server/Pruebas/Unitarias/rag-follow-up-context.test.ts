@@ -42,6 +42,17 @@ test('prioriza el Decreto Ley 16187 artículo 2 en consultas de renovaciones a p
   assert.match(analysis.retrievalQuery, /conversión a contrato por tiempo indefinido/);
 });
 
+test('detecta la formulación “los renueva constantemente” y prioriza el artículo 2', () => {
+  const analysis = analyzeQuery(
+    'Mi empresa me hace firmar contratos de tres meses y los renueva constantemente. ¿Es legal?',
+    ''
+  );
+
+  assert.equal(analysis.facts.contratoPlazoFijo, true);
+  assert.match(analysis.retrievalQuery, /Decreto Ley N.º 16187 artículo 2/);
+  assert.match(analysis.retrievalQuery, /máximo dos contratos sucesivos/);
+});
+
 test('detecta consultas de renovaciones a plazo fijo dentro del historial', () => {
   const analysis = analyzeQuery(
     '¿se convierte en indefinido?',

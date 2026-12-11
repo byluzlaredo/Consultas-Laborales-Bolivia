@@ -13,7 +13,7 @@ export interface UploadNormativaDto {
   tipo: NormativaTipo;
   numero: string;
   fuente: string;
-  fecha_publicacion: string; // YYYY-MM-DD
+  fecha_publicacion: string;
 }
 
 // DTO para actualizar normativa

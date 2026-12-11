@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   analyzeQuery,
-  buildCurrentMinimumWageAnswer,
   buildDismissalResponseInstructions,
-  buildNoContextAnswer,
-  buildSalaryOfferComparisonAnswer,
   getEffectiveRetrievalMinRelevance,
+  getOfficialMinimumWageEvidence,
+  getSalaryOfferComparisonFacts,
   rerankFragments,
 } from '../../services/ragChatService.js';
 
@@ -137,6 +136,20 @@ test('compara una oferta mensual con el mínimo y no hereda cifras del asistente
   assert.match(workingHoursOffer.retrievalQuery, /^salario mínimo nacional Bolivia gestión \d{4}/);
   assert.doesNotMatch(workingHoursOffer.retrievalQuery, /jornada|horario/);
 
+  const typoOffer = analyzeQuery(
+    'me estan ofrciendo pagar 3600 de suledo al mes por jornada de 8 horas lunes a viernes esta bien?',
+    ''
+  );
+  assert.equal(typoOffer.intent, 'consulta_laboral');
+  assert.equal(typoOffer.facts.salarioOfrecido, 3600);
+  assert.equal(typoOffer.facts.jornada, true);
+  assert.equal(typoOffer.facts.horasDiarias, 8);
+  assert.equal(typoOffer.facts.diasSemanales, 5);
+  assert.equal(typoOffer.facts.horasSemanales, 40);
+  assert.match(typoOffer.retrievalQuery, /salario mínimo nacional Bolivia gestión \d{4}/);
+  assert.match(typoOffer.retrievalQuery, /salario ofrecido Bs 3600/);
+  assert.doesNotMatch(typoOffer.retrievalQuery, /indemnización|finiquito|despido/);
+
   const clarification = analyzeQuery(
     'de sueldo mensual',
     [
@@ -158,6 +171,35 @@ test('compara una oferta mensual con el mínimo y no hereda cifras del asistente
   assert.match(publicSectorOffer.retrievalQuery, new RegExp(`salario mínimo nacional Bolivia gestión ${new Date().getFullYear()}`));
 });
 
+test('mantiene las consultas sobre domingos y feriados fuera de la comparación de salario mínimo', () => {
+  const initialQuestion = 'Trabajo en una empresa desde hace 3 años y mi jefe me exige trabajar los domingos y feriados sin pagarme un monto adicional. ¿Cuánto deberían pagarme por esas jornadas?';
+  const initial = analyzeQuery(initialQuestion, '');
+
+  assert.equal(initial.intent, 'consulta_laboral');
+  assert.equal(initial.facts.salarioOfrecido, undefined);
+  assert.match(initial.retrievalQuery, /domingos y feriados/i);
+  assert.doesNotMatch(initial.retrievalQuery, /salario mínimo nacional Bolivia gestión/);
+
+  const history = [
+    `Usuario: ${initialQuestion}`,
+    'Asistente: Los fragmentos disponibles no confirman un recargo para esas jornadas.',
+    'Usuario: sueldo de 300 y domingos son 5 y feriados son 6',
+    'Asistente: Comparación salarial con el mínimo nacional.',
+    'Usuario: sueldo de 3000 y domingos son 5 y feriados son 6',
+    'Asistente: Comparación salarial con el mínimo nacional.',
+  ].join('\n\n');
+  const followUp = analyzeQuery('sueldo de 3300 y domingos son 5 y feriados sin 6', history);
+
+  assert.equal(followUp.intent, 'consulta_laboral');
+  assert.equal(followUp.facts.salarioOfrecido, undefined);
+  assert.equal(followUp.facts.salarioMensualDeclarado, 3300);
+  assert.equal(followUp.facts.domingosTrabajados, 5);
+  assert.equal(followUp.facts.feriadosTrabajados, 6);
+  assert.match(followUp.retrievalQuery, /pago adicional por trabajo en domingos y feriados/i);
+  assert.doesNotMatch(followUp.retrievalQuery, /salario mínimo nacional Bolivia gestión/);
+  assert.doesNotMatch(followUp.retrievalQuery, /sueldo de 300(?:\D|$)|sueldo de 3000/);
+});
+
 test('interpreta la pregunta por gestiones como solicitud de histórico salarial', () => {
   const analysis = analyzeQuery('qué gestiones tienes los sueldos?', '');
 
@@ -166,25 +208,21 @@ test('interpreta la pregunta por gestiones como solicitud de histórico salarial
   assert.match(analysis.retrievalQuery, /2023.*2024.*2025.*2026/);
 });
 
-test('no responde con un mensaje vacío ante un despido o amenaza sin fragmentos recuperados', () => {
+test('prepara al modelo para responder con prudencia ante un despido sin fragmentos recuperados', () => {
   const analysis = analyzeQuery(
     'me despidieron de forma horrible dejaron una caja en la puerta con contrato roto diciendo que no trabajaría o me denunciarían',
     ''
   );
-  const answer = buildNoContextAnswer(analysis);
+  const instructions = buildDismissalResponseInstructions(analysis);
 
   assert.equal(analysis.intent, 'denuncia');
   assert.equal(analysis.facts.despido, true);
   assert.equal(analysis.facts.posibleConflicto, true);
   assert.match(analysis.retrievalQuery, /despido comunicación de terminación amenaza/);
-  assert.match(answer, /no permiten confirmar la causa legal del despido/);
-  assert.match(answer, /Conserva las pruebas/);
-  assert.match(answer, /lleva tus antecedentes al Ministerio de Trabajo/);
-  assert.match(answer, /Ministerio de Trabajo/);
-  assert.match(answer, /### Qué puedes hacer ahora/);
-  assert.match(answer, /1\. \*\*Conserva las pruebas/);
-  assert.match(answer, /¿Qué modalidad de contrato firmaste y cuánto tiempo trabajaste/);
-  assert.doesNotMatch(answer, /Respuesta directa|fragmentos normativos/);
+  assert.match(instructions, /Reconoce los hechos concretos/);
+  assert.match(instructions, /preservar documentos y mensajes/);
+  assert.match(instructions, /Si falta una fuente pertinente/);
+  assert.doesNotMatch(instructions, /### Qué puedes hacer ahora|Conserva las pruebas:/);
 });
 
 test('mantiene un estilo natural y prudente para casos de despido o amenaza', () => {
@@ -202,7 +240,7 @@ test('mantiene un estilo natural y prudente para casos de despido o amenaza', ()
   assert.doesNotMatch(instructions, /### Qué hacer ahora|180-260 palabras|Termina con una sola pregunta/);
 });
 
-test('responde el salario mínimo solo con monto oficial y fuente de la gestión consultada', () => {
+test('extrae el salario mínimo únicamente de una fuente oficial de la gestión consultada', () => {
   const fragment = {
     ...makeFragment(
       'salario-minimo-2023',
@@ -219,12 +257,14 @@ test('responde el salario mínimo solo con monto oficial y fuente de la gestión
     'Asistente: Dime de qué año necesitas el dato.',
   ].join('\n\n');
   const followUp = analyzeQuery('del 2023', context);
-  const result = buildCurrentMinimumWageAnswer(followUp.retrievalQuery, [fragment], 2026);
+  const result = getOfficialMinimumWageEvidence(followUp.retrievalQuery, [fragment], 2026);
 
   assert.ok(result);
-  assert.match(result.answer, /^\*\*Salario mínimo nacional 2023: Bs 2\.362 mensuales\.\*\*/);
+  assert.equal(result.amount, 2362);
+  assert.equal(result.year, 2023);
+  assert.equal(result.source.numero, '4928');
   assert.equal(
-    buildCurrentMinimumWageAnswer('salario mínimo nacional Bolivia gestión 2026', [fragment], 2026),
+    getOfficialMinimumWageEvidence('salario mínimo nacional Bolivia gestión 2026', [fragment], 2026),
     null
   );
   const presentationQuestion = analyzeQuery(
@@ -232,23 +272,71 @@ test('responde el salario mínimo solo con monto oficial y fuente de la gestión
     ''
   );
   assert.equal(presentationQuestion.facts.salarioOfrecido, 2000);
-  const presentationAnswer = buildSalaryOfferComparisonAnswer(
+  const presentationFacts = getSalaryOfferComparisonFacts(
     presentationQuestion.retrievalQuery,
     [fragment],
     2026
   );
-  assert.ok(presentationAnswer);
-  assert.match(presentationAnswer.answer, /^### Comparación salarial/);
-  assert.match(presentationAnswer.answer, /- \*\*Sueldo ofrecido:\*\* Bs 2\.000/);
-  assert.match(presentationAnswer.answer, /Bs 362 por debajo/);
+  assert.ok(presentationFacts);
+  assert.equal(presentationFacts.offeredAmount, 2000);
+  assert.equal(presentationFacts.minimumAmount, 2362);
+  assert.equal(presentationFacts.difference, 362);
+  assert.equal(presentationFacts.outcome, 'below');
 
-  const comparison = buildSalaryOfferComparisonAnswer(
+  const comparison = getSalaryOfferComparisonFacts(
     'salario mínimo nacional Bolivia gestión 2023 salario ofrecido Bs 2000',
     [fragment],
     2026
   );
   assert.ok(comparison);
-  assert.match(comparison.answer, /Bs 362 por debajo/);
-  assert.match(comparison.answer, /jornada completa/);
-  assert.match(result.answer, /4928/);
+  assert.equal(comparison.offeredAmount, 2000);
+  assert.equal(comparison.minimumAmount, 2362);
+  assert.equal(comparison.outcome, 'below');
+});
+
+test('extrae el salario mínimo 2026 desde el artículo 23 del D.S. 5516 oficial', () => {
+  const fragment = {
+    ...makeFragment(
+      'salario-minimo-5516',
+      'ARTÍCULO 23: (INCREMENTO DEL SALARIO MÍNIMO NACIONAL)',
+      'El monto determinado para el Salario Mínimo Nacional es de Bs3.300.- con efecto retroactivo al 1 de enero de 2026.',
+      0.9
+    ),
+    normativa: 'Decreto Supremo N° 5516 - Incremento del Salario Mínimo Nacional',
+    tipo: 'Decreto Supremo',
+    numero: '5516',
+    fecha: '2026-01-13',
+    fuente: 'https://www.gacetaoficialdebolivia.gob.bo/normas/verGratis_gob/281033',
+  };
+  const question = analyzeQuery(
+    '¿Cuál es el salario mínimo que debe recibir un trabajador en Bolivia por una jornada laboral completa, según la normativa vigente?',
+    ''
+  );
+  const result = getOfficialMinimumWageEvidence(question.retrievalQuery, [fragment], 2026);
+
+  assert.ok(result);
+  assert.equal(result.amount, 3300);
+  assert.equal(result.year, 2026);
+  assert.equal(result.effectiveDate, '1 de enero de 2026');
+  assert.match(result.source.articulo, /ARTÍCULO 23/);
+  const salaryOffer = analyzeQuery(
+    'En 2026 me están ofreciendo pagar 3600 de sueldo al mes por jornada de 8 horas lunes a viernes, ¿está bien?',
+    ''
+  );
+  const comparison = getSalaryOfferComparisonFacts(salaryOffer.retrievalQuery, [fragment], 2026);
+  assert.ok(comparison);
+  assert.equal(comparison.offeredAmount, 3600);
+  assert.equal(comparison.minimumAmount, 3300);
+  assert.equal(comparison.difference, 300);
+  assert.equal(comparison.outcome, 'above');
+  assert.equal(
+    getOfficialMinimumWageEvidence(question.retrievalQuery, [
+      { ...fragment, fuente: 'PDF cargado por administración' },
+    ], 2026),
+    null
+  );
+  assert.equal(
+    getOfficialMinimumWageEvidence('salario mínimo por jornada en 2026', [fragment], 2026),
+    null
+  );
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import InfoTooltip from '../../components/InfoTooltip';
 
 interface Normativa {
@@ -29,6 +29,13 @@ interface NormativaVersion {
 
 type NormativaStatus = 'ACTIVO' | 'INACTIVO' | 'DEROGADA' | 'MODIFICADA';
 
+const statusLabels: Record<NormativaStatus, string> = {
+  ACTIVO: 'Activa',
+  INACTIVO: 'Inactiva',
+  DEROGADA: 'Derogada',
+  MODIFICADA: 'Modificada',
+};
+
 const authHeaderName = 'Authorization';
 const getAuthHeaders = (): Record<string, string> => ({
   [authHeaderName]: 'Bearer ' + (localStorage.getItem('clb_token') || ''),
@@ -47,14 +54,22 @@ export default function NormativaManagementPage(): JSX.Element {
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [versionHistory, setVersionHistory] = useState<NormativaVersion[]>([]);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    normativaId: string;
+    newStatus: NormativaStatus;
+    title: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
+    let requestInProgress = false;
     const controller = new AbortController();
     setIsLoading(true);
     setError('');
 
     const fetchNormativas = async (): Promise<void> => {
+      if (requestInProgress) return;
+      requestInProgress = true;
       try {
         const searchParams = new URLSearchParams();
         if (filterStatus) searchParams.set('estado', filterStatus);
@@ -76,28 +91,36 @@ export default function NormativaManagementPage(): JSX.Element {
         const items = Array.isArray(data.data) ? data.data : [];
         if (!active) return;
         setNormativas(items);
-        const selected = items.find((item) => item.id_normativa === selectedNormativaId) || items[0];
-        if (selected) {
-          setSelectedNormativaId(selected.id_normativa);
-        } else {
-          setSelectedNormativaId('');
-        }
+        setSelectedNormativaId((current) =>
+          items.find((item) => item.id_normativa === current)?.id_normativa || items[0]?.id_normativa || ''
+        );
       } catch (err) {
         if (active && !(err instanceof DOMException && err.name === 'AbortError')) {
           setError(err instanceof Error ? err.message : 'Error desconocido');
         }
       } finally {
+        requestInProgress = false;
         if (active) setIsLoading(false);
       }
+    };
+
+    const refreshWhenVisible = (): void => {
+      if (document.visibilityState === 'visible') void fetchNormativas();
     };
 
     const timeoutId = window.setTimeout(() => {
       void fetchNormativas();
     }, searchFilter.trim() ? 250 : 0);
+    const intervalId = window.setInterval(refreshWhenVisible, 15000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
 
     return () => {
       active = false;
       window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
       controller.abort();
     };
   }, [filterStatus, searchFilter, typeFilter]);
@@ -132,16 +155,37 @@ export default function NormativaManagementPage(): JSX.Element {
     };
   }, [selectedNormativaId]);
 
+  useEffect(() => {
+    if (!pendingStatusChange) return;
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setPendingStatusChange(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingStatusChange]);
+
   const selectNormativa = (id: string): void => {
     setSelectedNormativaId(id);
   };
 
-  const handleChangeStatus = async (
+  const handleChangeStatus = (
     normativaId: string,
     newStatus: NormativaStatus
-  ): Promise<void> => {
-    if (!window.confirm(`¿Confirma cambiar la vigencia normativa a ${newStatus}?`)) return;
-    const token = localStorage.getItem('clb_token');
+  ): void => {
+    const normativa = normativas.find((item) => item.id_normativa === normativaId);
+    setPendingStatusChange({
+      normativaId,
+      newStatus,
+      title: normativa?.titulo || 'la normativa seleccionada',
+    });
+  };
+
+  const confirmStatusChange = async (): Promise<void> => {
+    if (!pendingStatusChange) return;
+    const { normativaId, newStatus } = pendingStatusChange;
+    setPendingStatusChange(null);
+
     try {
       const response = await fetch(`/api/normativa/${normativaId}/estado`, {
         method: 'PATCH',
@@ -406,7 +450,8 @@ export default function NormativaManagementPage(): JSX.Element {
               </thead>
               <tbody>
                 {normativas.map((normativa) => (
-                  <tr key={normativa.id_normativa} className="border-b border-slate-100 hover:bg-slate-50">
+                  <Fragment key={normativa.id_normativa}>
+                  <tr className="border-b border-slate-100 hover:bg-slate-50">
                     <td className="break-words px-3 py-4 text-sm font-medium text-slate-900">
                       {normativa.titulo}
                       <div className="mt-1 text-xs font-normal text-slate-500">{normativa.numero}</div>
@@ -478,8 +523,12 @@ export default function NormativaManagementPage(): JSX.Element {
                         )}
                       </div>
 
-                      {selectedNormativaId === normativa.id_normativa && showVersionHistory && (
-                        <section className="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-soft" aria-labelledby="version-history-heading">
+                    </td>
+                  </tr>
+                  {selectedNormativaId === normativa.id_normativa && showVersionHistory && (
+                    <tr>
+                      <td colSpan={6} className="border-b border-slate-200 bg-slate-50/70 p-4 sm:p-6">
+                        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-soft" aria-labelledby="version-history-heading">
                           <h2 id="version-history-heading" className="text-lg font-bold text-[#1F4E34]">
                             Historial de versiones
                             <InfoTooltip label="Ayuda sobre historial de versiones">
@@ -518,15 +567,77 @@ export default function NormativaManagementPage(): JSX.Element {
                             </ol>
                           )}
                         </section>
-                      )}
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           )}
         </div>
       </div>
+      {pendingStatusChange && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPendingStatusChange(null);
+          }}
+        >
+          <section
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="status-confirmation-title"
+            aria-describedby="status-confirmation-description"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700" aria-hidden="true">
+                <span className="text-lg font-semibold">!</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 id="status-confirmation-title" className="text-base font-semibold text-slate-900">
+                  Confirmar cambio de vigencia
+                </h2>
+                <p className="mt-1 break-words text-sm text-slate-600">{pendingStatusChange.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingStatusChange(null)}
+                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Cerrar confirmación"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            <p id="status-confirmation-description" className="mt-4 text-sm leading-6 text-slate-600">
+              La norma cambiará a{' '}
+              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${getStatusBadge(pendingStatusChange.newStatus)}`}>
+                {statusLabels[pendingStatusChange.newStatus]}
+              </span>
+              . El documento y sus versiones se conservarán.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setPendingStatusChange(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void confirmStatusChange()}
+                className="rounded-lg bg-[#1F4E34] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#173c28] focus:outline-none focus:ring-2 focus:ring-[#1F4E34] focus:ring-offset-2"
+              >
+                Confirmar
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

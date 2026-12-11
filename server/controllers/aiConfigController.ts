@@ -14,6 +14,9 @@ const defaults = {
   systemPrompt: LEGAL_SYSTEM_PROMPT,
 };
 
+const MIN_OUTPUT_TOKENS = 256;
+const MAX_MIN_RELEVANCE = 0.45;
+
 export const getModelMaxOutputTokens = (model: string): number =>
   model === 'gpt-6-luna' ? 128000 : 16384;
 
@@ -31,7 +34,9 @@ export const validateModelParameters = (
 
   return numericTemperature >= 0 && numericTemperature <= 2
     && Math.round(numericTemperature * 10) === numericTemperature * 10
-    && Number.isInteger(numericMaxTokens) && numericMaxTokens >= 1 && numericMaxTokens <= maxOutputTokens;
+    && Number.isInteger(numericMaxTokens)
+    && numericMaxTokens >= MIN_OUTPUT_TOKENS
+    && numericMaxTokens <= maxOutputTokens;
 };
 
 export const validateSystemPrompt = (value: unknown): boolean => {
@@ -45,7 +50,7 @@ export const validateKChunks = (value: unknown): boolean => {
 
 export const validateMinRelevance = (value: unknown): boolean => {
   const numericValue = parseFiniteNumber(value);
-  return numericValue !== null && numericValue >= 0 && numericValue <= 1
+  return numericValue !== null && numericValue >= 0 && numericValue <= MAX_MIN_RELEVANCE
     && Math.round(numericValue * 100) === numericValue * 100;
 };
 
@@ -61,7 +66,7 @@ const toConfig = (row: Record<string, unknown> | undefined) => ({
   temperatura: Number(row?.temperatura ?? defaults.temperatura),
   maxTokens: Number(row?.max_tokens ?? defaults.maxTokens),
   kChunks: Number(row?.k_chunks ?? defaults.kChunks),
-  minRelevance: Number(row?.min_relevance ?? defaults.minRelevance),
+  minRelevance: Math.max(0, Math.min(Number(row?.min_relevance ?? defaults.minRelevance), MAX_MIN_RELEVANCE)),
   systemPrompt: typeof row?.system_prompt === 'string' && row.system_prompt.trim()
     ? row.system_prompt
     : defaults.systemPrompt,
@@ -130,7 +135,7 @@ export const saveAIConfig = async (req: Request, res: Response): Promise<void> =
     }
 
     if (hasMinRelevance && !validateMinRelevance(minRelevance)) {
-      res.status(400).json({ success: false, message: 'El umbral de relevancia debe estar entre 0 y 1.' });
+      res.status(400).json({ success: false, message: `El umbral de relevancia debe estar entre 0 y ${MAX_MIN_RELEVANCE}.` });
       return;
     }
 

@@ -10,6 +10,11 @@ export const upload = multer({
   },
 });
 
+export const createLocalPdfMetadata = (date = new Date()): { fuente: string; fecha_publicacion: string } => ({
+  fuente: 'PDF local',
+  fecha_publicacion: new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/La_Paz' }).format(date),
+});
+
 /**
  * POST /api/normativa
  * Cargar nueva normativa con archivo PDF
@@ -44,10 +49,7 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
     }
 
     const { titulo, tipo, numero }: UploadNormativaDto = req.body;
-    const fuente = 'PDF cargado por administración';
-    const fecha_publicacion = new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'America/La_Paz',
-    }).format(new Date());
+    const { fuente, fecha_publicacion } = createLocalPdfMetadata();
     const metadataValidation = NormativaService.validateMetadata({
       titulo,
       tipo,
@@ -69,7 +71,7 @@ export const uploadNormativaController = async (req: Request, res: Response): Pr
         titulo: titulo.trim(),
         tipo,
         numero: numero.trim(),
-        fuente: fuente.trim(),
+        fuente,
         fecha_publicacion,
       },
       req.file.buffer,

@@ -10,6 +10,7 @@ interface ApiUser {
   apellido: string;
   correo: string;
   rol: 'USUARIO' | 'ADMINISTRADOR';
+  roles?: ('USUARIO' | 'ADMINISTRADOR')[];
   activo?: boolean;
   debe_cambiar_password?: boolean;
 }
@@ -90,6 +91,7 @@ test('flujo completo de creación, acceso y separación de cuentas administrativ
     });
     assert.equal(createdAdmin.status, 201);
     assert.equal((createdAdmin.body.data as ApiUser).rol, 'ADMINISTRADOR');
+    assert.deepEqual((createdAdmin.body.data as ApiUser).roles, ['ADMINISTRADOR']);
 
     const databaseAdmin = await database.query(
       'SELECT id_usuario, rol, password_hash, debe_cambiar_password FROM usuario WHERE correo = $1',
@@ -188,6 +190,29 @@ test('flujo completo de creación, acceso y separación de cuentas administrativ
       403
     );
     assert.equal((await apiRequest('/api/admin/users', { token: regularUserToken })).status, 403);
+
+    const userId = (publicRegistration.body.user as ApiUser).id_usuario;
+    const assignBothRoles = await apiRequest(`/api/admin/users/${userId}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { rol: 'USUARIO', roles: ['USUARIO', 'ADMINISTRADOR'] },
+    });
+    assert.equal(assignBothRoles.status, 200);
+
+    const adminRoleLogin = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: { correo: userEmail, password: regularPassword, rol: 'ADMINISTRADOR' },
+    });
+    assert.equal(adminRoleLogin.status, 200);
+    assert.equal(adminRoleLogin.body.user?.rol, 'ADMINISTRADOR');
+    assert.equal((await apiRequest('/api/admin/users', { token: adminRoleLogin.body.token })).status, 200);
+
+    const userRoleLogin = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: { correo: userEmail, password: regularPassword, rol: 'USUARIO' },
+    });
+    assert.equal(userRoleLogin.status, 200);
+    assert.equal((await apiRequest('/api/admin/users', { token: userRoleLogin.body.token })).status, 403);
 
     const duplicateAdmin = await apiRequest('/api/admin/users', {
       method: 'POST',

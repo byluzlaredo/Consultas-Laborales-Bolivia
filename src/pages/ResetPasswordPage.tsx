@@ -1,6 +1,7 @@
 import { type ChangeEvent, type FormEvent, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getPasswordRequirementsMessage } from '../utils/passwordValidation';
+import PasswordInput from '../components/PasswordInput';
 
 interface ResetPasswordForm {
   passwordNueva: string;
@@ -162,10 +163,9 @@ export default function ResetPasswordPage(): JSX.Element {
                     <label htmlFor="passwordNueva" className="mb-2 block text-sm font-medium text-slate-700">
                       Nueva Contraseña
                     </label>
-                    <input
+                    <PasswordInput
                       id="passwordNueva"
                       name="passwordNueva"
-                      type="password"
                       value={form.passwordNueva}
                       onChange={handleChange}
                       className={`input-field ${errors.passwordNueva ? 'border-red-500 bg-red-50' : ''}`}
@@ -181,10 +181,9 @@ export default function ResetPasswordPage(): JSX.Element {
                     <label htmlFor="passwordConfirm" className="mb-2 block text-sm font-medium text-slate-700">
                       Confirmar Contraseña
                     </label>
-                    <input
+                    <PasswordInput
                       id="passwordConfirm"
                       name="passwordConfirm"
-                      type="password"
                       value={form.passwordConfirm}
                       onChange={handleChange}
                       className={`input-field ${errors.passwordConfirm ? 'border-red-500 bg-red-50' : ''}`}

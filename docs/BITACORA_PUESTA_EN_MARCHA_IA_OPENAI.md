@@ -79,7 +79,9 @@ El procesamiento de PDFs genera llamadas de embeddings y puede consumir cuota o 
 La configuración del modelo se divide en dos partes:
 
 - En `.env` se configuran la clave y el nombre del modelo.
-- En **Parámetros del modelo de IA**, un administrador puede configurar temperatura, tokens de salida, cantidad máxima de fragmentos RAG y relevancia mínima. La cantidad es un tope, no una cuota: se recuperan menos fuentes si los resultados restantes no son suficientemente pertinentes.
+- En **Parámetros del modelo de IA**, un administrador puede configurar temperatura, límite máximo de tokens, cantidad máxima de fragmentos RAG y relevancia mínima. Las respuestas se mantienen siempre en extensión detallada; el límite de tokens es un techo técnico, no una cuota. La cantidad de fragmentos es un tope, no una cuota: se recuperan menos fuentes si los resultados restantes no son suficientemente pertinentes.
+
+Todas las respuestas del chat se redactan con el modelo y los parámetros guardados. Las cifras comprobadas y las fuentes recuperadas por el RAG se entregan al modelo como datos; no se devuelven plantillas deterministas como respuesta final.
 
 La página de administración no muestra la clave API y actualmente no permite editar la instrucción base. Las instrucciones predeterminadas siguen definidas en el backend. Si se cambia el modelo o la clave en `.env`, se reinicia el backend.
 

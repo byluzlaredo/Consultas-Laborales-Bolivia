@@ -16,6 +16,15 @@ test('adapta la instruccion de respuesta al presupuesto de tokens', () => {
   assert.equal(detailedBudget, 1638);
   assert.match(shortInstruction, /204 tokens/);
   assert.match(detailedInstruction, /1638 tokens/);
-  assert.match(shortInstruction, /Este límite es un máximo/);
-  assert.doesNotMatch(shortInstruction, /RESPUESTA BREVE/);
+  assert.match(shortInstruction, /NIVEL DE EXTENSIÓN FIJO: DETALLADA/);
+  assert.match(detailedInstruction, /220-350 palabras/);
+  assert.match(shortInstruction, /El límite es un máximo/);
+});
+
+test('mantiene el nivel detallado y trata el límite de tokens como máximo técnico', () => {
+  const instruction = getResponseLengthInstruction(2048);
+
+  assert.match(instruction, /DETALLADA/);
+  assert.doesNotMatch(instruction, /BREVE|NORMAL/);
+  assert.match(instruction, /El límite es un máximo, no una orden de llenarlo/);
 });

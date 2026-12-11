@@ -1,4 +1,4 @@
-import { Calculator, FileText, History, LogOut, MessageCircle } from 'lucide-react';
+import { Calculator, FileText, History, LogOut, MessageCircle, User } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
@@ -17,7 +17,7 @@ export default function NavbarUser(): JSX.Element {
             <LogOut size={17} />
           </button>
         </div>
-        <div className="col-span-2 grid grid-cols-4 gap-1 md:col-span-1 md:ml-auto md:flex md:items-center md:gap-2">
+        <div className="col-span-2 grid grid-cols-5 gap-1 md:col-span-1 md:ml-auto md:flex md:items-center md:gap-2">
           <NavLink to="/chat" aria-label="Chat" className={linkClass}>
             <MessageCircle size={16} className="shrink-0" /><span>Chat</span>
           </NavLink>
@@ -29,6 +29,9 @@ export default function NavbarUser(): JSX.Element {
           </NavLink>
           <NavLink to="/history" aria-label="Historial" className={linkClass}>
             <History size={16} className="shrink-0" /><span className="md:hidden">Hist.</span><span className="hidden md:inline">Historial</span>
+          </NavLink>
+          <NavLink to="/profile" aria-label="Mi perfil" title="Editar perfil y cambiar contraseña" className={linkClass}>
+            <User size={16} className="shrink-0" /><span>Perfil</span>
           </NavLink>
         </div>
       </nav>

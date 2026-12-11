@@ -4,7 +4,7 @@ import { getModelMaxOutputTokens, validateModelParameters } from '../../controll
 
 test('RF09 acepta temperatura y max_tokens dentro del rango permitido', () => {
   // Arrange
-  const validParameters = [[0.2, 500], [0.0, 1], [2.0, 128000]] as const;
+  const validParameters = [[0.2, 500], [0.0, 256], [2.0, 128000]] as const;
 
   // Act
   const results = validParameters.map(([temperature, maxTokens]) => validateModelParameters(temperature, maxTokens));

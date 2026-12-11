@@ -87,6 +87,7 @@ export class AuthService {
              correo = LOWER($2),
              password_hash = $3,
              rol = 'ADMINISTRADOR',
+             roles = ARRAY['ADMINISTRADOR']::TEXT[],
              activo = TRUE,
              debe_cambiar_password = FALSE,
              updated_at = CURRENT_TIMESTAMP
@@ -98,8 +99,8 @@ export class AuthService {
 
     await execDb(
       `INSERT INTO usuario
-         (nombre, apellido, correo, password_hash, rol, activo, fecha_registro, updated_at, debe_cambiar_password)
-       VALUES ($1, $2, $3, $4, 'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, FALSE)`,
+         (nombre, apellido, correo, password_hash, rol, roles, activo, fecha_registro, updated_at, debe_cambiar_password)
+       VALUES ($1, $2, $3, $4, 'ADMINISTRADOR', ARRAY['ADMINISTRADOR']::TEXT[], TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, FALSE)`,
       ['Administrador', 'Demo', adminEmail, passwordHash]
     );
   }
@@ -380,15 +381,15 @@ export class AuthService {
   }
 
   static async getActiveUserPayload(payload: JwtPayload): Promise<JwtPayload> {
-    const user = await queryDbSingle<Pick<UsuarioDb, 'id_usuario' | 'correo' | 'rol' | 'activo' | 'debe_cambiar_password'>>(
-      'SELECT id_usuario, correo, rol, activo, debe_cambiar_password FROM usuario WHERE id_usuario = $1',
+    const user = await queryDbSingle<Pick<UsuarioDb, 'id_usuario' | 'correo' | 'rol' | 'roles' | 'activo' | 'debe_cambiar_password'>>(
+      'SELECT id_usuario, correo, rol, roles, activo, debe_cambiar_password FROM usuario WHERE id_usuario = $1',
       [payload.id]
     );
     if (!user || !user.activo) throw new Error('La sesión ya no es válida');
     return {
       id: user.id_usuario,
       correo: user.correo,
-      rol: user.rol,
+      rol: this.resolveActiveRole(user, payload.rol),
       debe_cambiar_password: Boolean(user.debe_cambiar_password),
     };
   }
@@ -460,13 +461,20 @@ export class AuthService {
     };
   }
 
-  static getUserRoles(user: UsuarioDb): ('USUARIO' | 'ADMINISTRADOR')[] {
+  static getUserRoles(user: Pick<UsuarioDb, 'rol' | 'roles'>): ('USUARIO' | 'ADMINISTRADOR')[] {
     const storedRoles = Array.isArray(user.roles) ? user.roles : [];
-    const roles = storedRoles.filter((role): role is 'USUARIO' | 'ADMINISTRADOR' =>
+    const validRoles = storedRoles.filter((role): role is 'USUARIO' | 'ADMINISTRADOR' =>
       role === 'USUARIO' || role === 'ADMINISTRADOR'
     );
-    if (!roles.includes(user.rol)) roles.push(user.rol);
-    if (roles.length === 0) roles.push('USUARIO');
-    return Array.from(new Set(roles));
+    const roles = Array.from(new Set(validRoles));
+    if (roles.length === 1 && roles[0] !== user.rol) return [user.rol];
+    return [user.rol, ...roles.filter((role) => role !== user.rol)];
+  }
+
+  static resolveActiveRole(
+    user: Pick<UsuarioDb, 'rol' | 'roles'>,
+    requestedRole: JwtPayload['rol']
+  ): JwtPayload['rol'] {
+    return this.getUserRoles(user).includes(requestedRole) ? requestedRole : user.rol;
   }
 }

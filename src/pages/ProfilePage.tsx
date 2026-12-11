@@ -2,6 +2,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getPasswordRequirementsMessage } from '../utils/passwordValidation';
+import PasswordInput from '../components/PasswordInput';
 
 interface ProfileForm {
   nombre: string;
@@ -321,10 +322,9 @@ export default function ProfilePage(): JSX.Element {
                 <label htmlFor="passwordActual" className="mb-2 block text-sm font-medium text-slate-700">
                   Contraseña Actual
                 </label>
-                <input
+                <PasswordInput
                   id="passwordActual"
                   name="passwordActual"
-                  type="password"
                   value={passwordForm.passwordActual}
                   onChange={handlePasswordChange}
                   className={`input-field ${passwordErrors.passwordActual ? 'border-red-500 bg-red-50' : ''}`}
@@ -340,10 +340,9 @@ export default function ProfilePage(): JSX.Element {
                 <label htmlFor="passwordNueva" className="mb-2 block text-sm font-medium text-slate-700">
                   Nueva Contraseña
                 </label>
-                <input
+                <PasswordInput
                   id="passwordNueva"
                   name="passwordNueva"
-                  type="password"
                   value={passwordForm.passwordNueva}
                   onChange={handlePasswordChange}
                   className={`input-field ${passwordErrors.passwordNueva ? 'border-red-500 bg-red-50' : ''}`}
@@ -359,10 +358,9 @@ export default function ProfilePage(): JSX.Element {
                 <label htmlFor="passwordConfirm" className="mb-2 block text-sm font-medium text-slate-700">
                   Confirmar Nueva Contraseña
                 </label>
-                <input
+                <PasswordInput
                   id="passwordConfirm"
                   name="passwordConfirm"
-                  type="password"
                   value={passwordForm.passwordConfirm}
                   onChange={handlePasswordChange}
                   className={`input-field ${passwordErrors.passwordConfirm ? 'border-red-500 bg-red-50' : ''}`}

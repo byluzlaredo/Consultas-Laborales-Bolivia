@@ -2,6 +2,7 @@ import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { CredencialesLogin } from '../types/auth';
 import { useAuth } from '../context/AuthContext';
+import PasswordInput from '../components/PasswordInput';
 
 export default function LoginPage(): JSX.Element {
   const navigate = useNavigate();
@@ -107,10 +108,9 @@ export default function LoginPage(): JSX.Element {
 
                 <div>
                   <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">Contraseña</label>
-                  <input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
                     value={form.password}
                     onChange={handleChange}
                     className="input-field"

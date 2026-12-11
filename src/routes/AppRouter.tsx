@@ -20,6 +20,7 @@ import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import ProfilePage from '../pages/ProfilePage';
 import ChangeTemporaryPasswordPage from '../pages/ChangeTemporaryPasswordPage';
 import { ProtectedRoute, AdminRoute } from '../components/ProtectedRoute';
+import { useAuth } from '../context/AuthContext';
 
 function HomePage(): JSX.Element {
   return (
@@ -179,6 +180,23 @@ function UserLayout({ children }: { children: JSX.Element }): JSX.Element {
   );
 }
 
+function ProfileRoute(): JSX.Element {
+  const { user } = useAuth();
+
+  if (user?.rol === 'ADMINISTRADOR') {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8F9FA] lg:flex-row">
+        <SidebarAdmin />
+        <main className="min-w-0 flex-1">
+          <ProfilePage />
+        </main>
+      </div>
+    );
+  }
+
+  return <UserLayout><ProfilePage /></UserLayout>;
+}
+
 export function AppRouter(): JSX.Element {
   return (
     <Routes>
@@ -200,7 +218,7 @@ export function AppRouter(): JSX.Element {
         path="/profile"
         element={
           <ProtectedRoute>
-            <UserLayout><ProfilePage /></UserLayout>
+            <ProfileRoute />
           </ProtectedRoute>
         }
       />

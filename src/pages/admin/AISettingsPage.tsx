@@ -8,9 +8,10 @@ interface AIConfig {
   minRelevance: number;
 }
 
-const MIN_TOKENS = 1;
+const MIN_TOKENS = 256;
 const MAX_TOKENS = 128000;
 const MAX_TEMPERATURE = 2;
+const MAX_MIN_RELEVANCE = 0.45;
 
 const defaultConfig: AIConfig = {
   temperatura: 0.2,
@@ -84,8 +85,8 @@ export default function AISettingsPage(): JSX.Element {
       setError('La cantidad de fragmentos debe ser un número entero entre 1 y 10.');
       return;
     }
-    if ('minRelevance' in fields && (!Number.isFinite(config.minRelevance) || config.minRelevance < 0 || config.minRelevance > 1)) {
-      setError('El umbral de relevancia debe estar entre 0 y 1.');
+    if ('minRelevance' in fields && (!Number.isFinite(config.minRelevance) || config.minRelevance < 0 || config.minRelevance > MAX_MIN_RELEVANCE)) {
+      setError(`El umbral de relevancia debe estar entre 0 y ${MAX_MIN_RELEVANCE}.`);
       return;
     }
     setSaving(true);
@@ -113,7 +114,7 @@ export default function AISettingsPage(): JSX.Element {
         <header>
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#C49A45]">Administrador</p>
           <h1 className="mt-3 text-3xl font-bold text-[#1F4E34]">Parámetros del modelo de IA</h1>
-          <p className="mt-3 text-slate-600">Modelo activo: <span className="font-medium text-slate-800">{model}</span>. Los cambios se aplican a las próximas consultas.</p>
+          <p className="mt-3 text-slate-600">Modelo activo: <span className="font-medium text-slate-800">{model}</span>. Todas las respuestas del chat se redactan con este modelo y los parámetros guardados.</p>
         </header>
 
         <form
@@ -143,7 +144,7 @@ export default function AISettingsPage(): JSX.Element {
                 value={Number.isFinite(config.maxTokens) ? config.maxTokens : ''}
                 onChange={(e) => handleMaxTokensChange(e.target.value)}
               />
-              <p className="mt-1 text-xs text-slate-500">Entre {MIN_TOKENS} y {modelLimits.maxOutputTokens} tokens para {model}.</p>
+              <p className="mt-1 text-xs text-slate-500">Rango permitido: {MIN_TOKENS}-{modelLimits.maxOutputTokens} tokens. Es solo el techo, no una meta.</p>
             </div>
             <div>
               <label htmlFor="kChunks" className="mb-2 block text-sm font-medium text-slate-700">Fragmentos recuperados (K)</label>
@@ -161,13 +162,13 @@ export default function AISettingsPage(): JSX.Element {
                 id="minRelevance"
                 type="range"
                 min="0"
-                max="1"
+                max={MAX_MIN_RELEVANCE}
                 step="0.05"
                 className="w-full accent-[#1F4E34]"
                 value={config.minRelevance}
                 onChange={(e) => update('minRelevance', Number(e.target.value))}
               />
-              <p className="mt-1 text-xs text-slate-500">Los fragmentos bajo este umbral no se envían al modelo.</p>
+              <p className="mt-1 text-xs text-slate-500">Los fragmentos bajo este umbral no se envían al modelo; el máximo efectivo es {MAX_MIN_RELEVANCE.toFixed(2)}.</p>
             </div>
           </section>
           <button type="submit" disabled={savingParameters} className="btn-primary w-full py-3 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">

@@ -124,8 +124,8 @@ export class UsersService {
 
       const result = await client.query<UsuarioDb>(
         `INSERT INTO usuario
-           (nombre, apellido, correo, password_hash, departamento, rol, activo, fecha_registro, debe_cambiar_password)
-         VALUES ($1, $2, $3, $4, NULL, 'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP, TRUE)
+           (nombre, apellido, correo, password_hash, departamento, rol, roles, activo, fecha_registro, debe_cambiar_password)
+         VALUES ($1, $2, $3, $4, NULL, 'ADMINISTRADOR', ARRAY['ADMINISTRADOR']::TEXT[], TRUE, CURRENT_TIMESTAMP, TRUE)
          RETURNING *`,
         [nombre, apellido, correo, passwordHash]
       );
@@ -349,9 +349,10 @@ export class UsersService {
    * Convertir usuario BD a respuesta
    */
   static toUserResponse(user: UsuarioDb): UserResponse {
-    const roles = Array.isArray(user.roles) && user.roles.length > 0
-      ? Array.from(new Set(user.roles))
-      : [user.rol];
+    const storedRoles = Array.isArray(user.roles) ? Array.from(new Set(user.roles)) : [];
+    const roles = storedRoles.length === 1 && storedRoles[0] !== user.rol
+      ? [user.rol]
+      : [user.rol, ...storedRoles.filter((role) => role !== user.rol)];
     return {
       id_usuario: user.id_usuario,
       nombre: user.nombre,

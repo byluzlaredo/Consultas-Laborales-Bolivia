@@ -15,6 +15,8 @@ interface Normativa {
   titulo: string;
   tipo: NormativaTipo;
   numero: string;
+  fuente: string;
+  fecha_publicacion: string | null;
   estado_vigencia: string;
   estado_procesamiento: string;
 }
@@ -36,7 +38,11 @@ const authHeaders = (): Record<string, string> => ({
   Authorization: `Bearer ${localStorage.getItem('clb_token') || ''}`,
 });
 
-const emptyDraft: MetadataDraft = { titulo: '', tipo: 'Ley', numero: '' };
+const emptyDraft: MetadataDraft = {
+  titulo: '',
+  tipo: 'Ley',
+  numero: '',
+};
 
 export default function NormativaEditPage(): JSX.Element {
   const [searchParams] = useSearchParams();
@@ -90,7 +96,11 @@ export default function NormativaEditPage(): JSX.Element {
       setVersions([]);
       return;
     }
-    setDraft({ titulo: selected.titulo, tipo: selected.tipo, numero: selected.numero });
+    setDraft({
+      titulo: selected.titulo,
+      tipo: selected.tipo,
+      numero: selected.numero,
+    });
     let active = true;
     const loadVersions = async (): Promise<void> => {
       try {
@@ -250,7 +260,6 @@ export default function NormativaEditPage(): JSX.Element {
           <div className="mt-6 grid gap-6">
             <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-soft">
               <h2 className="text-lg font-bold text-[#1F4E34]">Datos de la normativa</h2>
-              <p className="mt-1 text-sm text-slate-600">Al guardar los cambios, la norma queda marcada como activa. La fecha y la fuente registradas se conservan.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-medium text-slate-700">
                   Título

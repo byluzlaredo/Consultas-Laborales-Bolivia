@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getPasswordRequirementsMessage } from '../utils/passwordValidation';
+import PasswordInput from '../components/PasswordInput';
 
 export default function ChangeTemporaryPasswordPage(): JSX.Element {
   const navigate = useNavigate();
@@ -74,9 +75,8 @@ export default function ChangeTemporaryPasswordPage(): JSX.Element {
         <form onSubmit={(event) => void handleSubmit(event)} className="mt-6 space-y-4">
           <label className="block text-sm font-medium text-slate-700">
             Contraseña temporal
-            <input
+            <PasswordInput
               required
-              type="password"
               autoComplete="current-password"
               value={passwordActual}
               onChange={(event) => setPasswordActual(event.target.value)}
@@ -85,9 +85,8 @@ export default function ChangeTemporaryPasswordPage(): JSX.Element {
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Nueva contraseña
-            <input
+            <PasswordInput
               required
-              type="password"
               autoComplete="new-password"
               value={passwordNueva}
               onChange={(event) => setPasswordNueva(event.target.value)}
@@ -99,9 +98,8 @@ export default function ChangeTemporaryPasswordPage(): JSX.Element {
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Confirmar nueva contraseña
-            <input
+            <PasswordInput
               required
-              type="password"
               autoComplete="new-password"
               value={passwordConfirm}
               onChange={(event) => setPasswordConfirm(event.target.value)}

@@ -49,6 +49,25 @@ test('acepta los datos correctos para el alta administrativa', () => {
   assert.deepEqual(UsersService.validateAdminUserInput(validAdminInput), { valid: true });
 });
 
+test('la respuesta administrativa ignora un rol almacenado obsoleto y prioriza el rol principal', () => {
+  const response = UsersService.toUserResponse({
+    id_usuario: 1,
+    nombre: 'Ana',
+    apellido: 'Pérez',
+    departamento: null,
+    correo: 'ana@example.com',
+    password_hash: 'unused',
+    rol: 'ADMINISTRADOR',
+    roles: ['USUARIO'],
+    activo: true,
+    fecha_registro: '2026-01-01T00:00:00.000Z',
+    ultimo_acceso: null,
+  });
+
+  assert.equal(response.rol, 'ADMINISTRADOR');
+  assert.deepEqual(response.roles, ['ADMINISTRADOR']);
+});
+
 test('valida los campos editables de un usuario', () => {
   assert.deepEqual(UsersService.validateAdminUpdateUserInput({
     nombre: ' Ana ',
@@ -81,7 +100,8 @@ test('protege el alta admin y fija ambos roles exclusivamente en el backend', ()
     serverSource,
     /app\.post\('\/api\/admin\/users', authGuard, adminGuard, createAdminUserController\)/
   );
-  assert.match(usersSource, /'ADMINISTRADOR', TRUE, CURRENT_TIMESTAMP, TRUE\)/);
+  assert.match(usersSource, /roles, activo, fecha_registro, debe_cambiar_password\)/);
+  assert.match(usersSource, /ARRAY\['ADMINISTRADOR'\]::TEXT\[\]/);
   assert.match(usersSource, /sendTemporaryPasswordEmail\(correo, nombre, temporaryPassword\)/);
   assert.match(
     authSource,

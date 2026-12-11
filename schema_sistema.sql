@@ -13,6 +13,7 @@ CREATE TABLE configuracion_sistema (
     id_configuracion INTEGER PRIMARY KEY DEFAULT 1 CHECK (id_configuracion = 1),
     temperatura NUMERIC(2,1) NOT NULL DEFAULT 0.2 CHECK (temperatura BETWEEN 0.0 AND 2.0),
     max_tokens INTEGER NOT NULL DEFAULT 1024 CHECK (max_tokens BETWEEN 1 AND 128000),
+    response_length VARCHAR(8) NOT NULL DEFAULT 'detailed' CHECK (response_length IN ('brief', 'balanced', 'detailed')),
     k_chunks INTEGER NOT NULL DEFAULT 5 CHECK (k_chunks BETWEEN 1 AND 10),
     min_relevance NUMERIC(3,2) NOT NULL DEFAULT 0.20 CHECK (min_relevance BETWEEN 0.00 AND 1.00),
     system_prompt TEXT NOT NULL,
